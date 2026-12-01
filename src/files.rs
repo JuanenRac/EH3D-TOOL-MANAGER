@@ -27,13 +27,28 @@ pub struct EditLock {
     _held: std::fs::File,
 }
 
+/// The name the lock of `file` is made from, so that the same file written another way (a relative path, a link) has the same lock. Only the directory is asked to the
+/// system unless the file is a link: while another program replaces the file, asking for the file itself can answer with the name of the one that is being deleted.
+fn real_name(file: &Path) -> PathBuf {
+    if std::fs::symlink_metadata(file).is_ok_and(|m| m.file_type().is_symlink()) {
+        if let Ok(target) = std::fs::canonicalize(file) {
+            return target;
+        }
+    }
+    let parent = file
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    match (std::fs::canonicalize(parent), file.file_name()) {
+        (Ok(dir), Some(name)) => dir.join(name),
+        _ => file.to_path_buf(),
+    }
+}
+
 /// Takes the right to change `file`, waiting up to `wait` for another program (or another part of this one) to let it go. Whoever reads a file, changes it and writes it
 /// back holds the lock for the whole of it, so that no change is lost.
 pub fn lock_for_edit(file: &Path, wait: Duration) -> Result<EditLock, String> {
-    // the same file written another way (a relative path, a link) has the same lock
-    let mut name = std::fs::canonicalize(file)
-        .unwrap_or_else(|_| file.to_path_buf())
-        .into_os_string();
+    let mut name = real_name(file).into_os_string();
     name.push(".lock");
     let lock = PathBuf::from(name);
     let fail = |e: std::io::Error| format!("{UNWRITABLE}: {}: {e}", lock.display());
