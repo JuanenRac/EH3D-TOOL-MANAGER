@@ -6,6 +6,7 @@ mod cli_args;
 
 use eh3d_tool_manager::calc::{feeds_speeds_traced_at, v_bit_width_mm, Material};
 use eh3d_tool_manager::check;
+use eh3d_tool_manager::lang::{Lang, Msg};
 use eh3d_tool_manager::model::{Crib, Kind, Selection, Sort, Tool, Wear};
 use eh3d_tool_manager::settings::{data_dir, Settings};
 use eh3d_tool_manager::sheet::Sheet;
@@ -34,7 +35,7 @@ const HELP: &str = "eh3d-tools: the tool crib of the EH3D Fabrication Suite
   eh3d-tools remove-sheet FILE.json ID      take a sheet out (its number is never given again)
   eh3d-tools export-sheets-csv FILE.json    the sheets as a table (kind is always sheet); the table of the tools does not change
   eh3d-tools import-sheets-csv FILE.json TABLE.csv   the sheets of the table replace the sheets; the tools stay
-  eh3d-tools check FILE.json [--needs TABLE.csv]   the tools and sheets a job needs are in the crib (the table has the columns name,kind,size_mm) and the crib agrees with itself; ends with the code 2 when it does not
+  eh3d-tools check FILE.json [--needs TABLE.csv]   the tools and sheets a job needs are in the crib (the table has the columns name,kind,size_mm) and the crib agrees with itself; ends with the code 2 when it does not, or when the table has no row (inconclusive)
   eh3d-tools profile FILE.json ID MATERIAL_ID   the cutting profile of a tool in a material of the machining database (only in a build with --features common-machining); profile --materials lists them
   eh3d-tools restore FILE.json               put back FILE.json.bak (kept by the last save); the file it replaces is kept as FILE.json.damaged
   eh3d-tools calc KIND DIAMETER_MM MATERIAL MAX_RPM [--flutes N] [--angle DEG] [--depth MM]
@@ -607,16 +608,36 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             cli_args::finish(&args, 1)?;
             let settings = Settings::load(&data_dir())?;
             let crib = store::load_with_limit(Path::new(&args[0]), settings.max_file_mib)?;
+            // a table of needs that has no row was asked for and gave nothing to look for
+            let mut empty_needs = false;
             let needs = match needs_file {
                 Some(f) => {
                     let text =
                         files::read_text_limited(Path::new(&f), files::mib(settings.max_file_mib))?;
-                    check::parse_needs(&text, settings.max_csv_rows)
-                        .map_err(|e| format!("{f}: {e}"))?
+                    let needs = check::parse_needs(&text, settings.max_csv_rows)
+                        .map_err(|e| format!("{f}: {e}"))?;
+                    empty_needs = needs.is_empty();
+                    needs
                 }
                 None => Vec::new(),
             };
             let report = check::check(&crib, &needs, settings.check_tolerance_mm);
+            if report.passed() && empty_needs {
+                print!(
+                    "{}",
+                    report.text().replace("CHECK=PASS", "CHECK=INCONCLUSIVE")
+                );
+                let lang = settings.language.unwrap_or_else(Lang::from_env);
+                eprintln!("{}", Msg::VerdictInconclusive.tr(lang));
+                return if settings.inconclusive_exit_zero {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "{}: inconclusive, the table of needs has no row",
+                        check::VERIFICATION_FAILED
+                    ))
+                };
+            }
             print!("{}", report.text());
             if report.passed() {
                 Ok(())
