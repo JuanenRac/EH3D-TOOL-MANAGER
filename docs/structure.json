@@ -360,6 +360,19 @@
           }
         },
         {
+          "name": "cam_tables.rs",
+          "desc": {
+            "en": "tests of the columns that other programs read from the two tables",
+            "es": "pruebas de las columnas que otros programas leen de las dos tablas",
+            "de": "Tests der Spalten, die andere Programme aus den zwei Tabellen lesen",
+            "fr": "tests des colonnes que d'autres programmes lisent dans les deux tables",
+            "it": "test delle colonne che altri programmi leggono dalle due tabelle",
+            "ja": "他のプログラムが2つの表から読む列のテスト",
+            "zh": "其他程序从两张表读取的列的测试",
+            "pt": "testes das colunas que outros programas leem das duas tabelas"
+          }
+        },
+        {
           "name": "reqs.rs",
           "desc": {
             "en": "tests of the register of requirements",
