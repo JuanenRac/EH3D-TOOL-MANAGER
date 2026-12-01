@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The columns of the two tables that the milling and stencil programs of the suite read (`export-csv` and `export-sheets-csv`) and the words of the kinds of tool are held by tests, and the register of requirements now says that those programs read them.
+- **2 more tests** of the Rust code, for the above.
+
 ## [0.1.4] - Third-party notices in every package
 
 - **Third-party notices in every package (`docs/THIRD_PARTY_NOTICES`):** the packages of the releases now carry the copyright notices and licence texts of the Rust crates and of the data the program is built with, and the CI fails when a new dependency or licence is not in the file.
