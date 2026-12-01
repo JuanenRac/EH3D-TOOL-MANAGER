@@ -18,7 +18,7 @@
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-tools`) with 286 tests that run on a computer: keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material. A window (`eh3d-tools-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been built or looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-tools`) with 287 tests that run on a computer: keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material. A window (`eh3d-tools-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been built or looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Version | `0.1.4` |
 | Maturity | Scaffolding |
-| Tests | 286 |
+| Tests | 287 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -47,7 +47,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Core | 🟡 | keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material; tested on a computer with normal and damaged input, not with a collection of real files. |
 | Command line | 🟡 | `eh3d-tools` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 286 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated shift of jobs (reports that are not numbers, tools that are gone, saves that fail, a crib file cut in the middle) with its recovery. |
+| Tests | 🟡 | 287 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated shift of jobs (reports that are not numbers, tools that are gone, saves that fail, a crib file cut in the middle) with its recovery. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`, program `eh3d-tools-gui`): a table of the tools that are added, changed and removed with the checks of the command line, filters and search, CSV import and export with the errors of the library, and a calculator of feeds and speeds that shows its formulas and conditions; its logic is tested, but it has not been built or looked at on a screen yet. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -99,7 +99,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 * **The width of the cut of a V-bit:** `eh3d-tools vbit --depth MM [--angle DEG] [--flat MM]` works out `2 x depth x tan(angle / 2) + flat` (a 60 degree bit at 0.5 mm makes 0.5774 mm plus the flat of 0.1 mm = 0.6774 mm); the angle is 10 to 170 degrees, the depth 0 to 100 mm and the flat 0 to 5 mm, and what is not given is the value of `tools.cfg`. `calc --depth MM` uses that width as the diameter a V-bit or an engraver works with in the feeds and speeds, and the calculator of the window has a field for the depth, shows the width of the cut and the formula with its numbers; without a depth the numbers are the ones of always.
 * **Putting the previous crib back:** `eh3d-tools restore FILE.json` replaces the file by `FILE.json.bak` (the crib that the last save kept) after checking that the backup reads, keeps the file it replaces as `FILE.json.damaged` and warns that whatever was saved after the backup is not in it; the window has a "Restore backup" button for the same. Nothing is ever restored by itself.
 * **Listing, one tool in full, replacing, removing and the sums:** `eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]` shows only a kind or only the worn tools, by number, by name or the most worn first (and says `no tool matches` when nothing does); `show FILE.json ID` prints every value of a tool and what is left before each limit; `replace FILE.json ID` puts a new tool in the place of a worn one (the counters go back to zero, the rest stays, and the previous crib is kept as `.bak`); `remove FILE.json ID` takes a tool out (its number is not given again); `stats FILE.json` adds up the tools, hours, metres, holes and tools to replace by kind. Each one is a function of the library (`Crib::select`, `Tool::remaining`, `Crib::replace_tool`, `Crib::summary`).
-* **Sheets of stencil material, a check of the crib and a cutting profile:** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` keeps a sheet beside the tools (its material, its thickness, how much each aperture is made smaller on each side, the kerf of the beam, and the least aspect ratio and area ratio of an aperture, 0 for no limit); `list-sheets`, `remove-sheet`, `export-sheets-csv` and `import-sheets-csv` handle them. The table of the tools keeps its columns and holds no sheet, so a program that reads it reads it as before; the sheets have a table of their own whose `kind` is always `sheet`, and a crib that has sheets is written as format 2, which a program that only knows format 1 refuses instead of dropping the sheets. `check FILE.json [--needs TABLE.csv]` checks that every tool (by name and diameter) and every sheet (by name and thickness) that a job needs, written as a table with the columns `name,kind,size_mm`, is in the crib and that the crib agrees with itself, and ends with the exit code 2 when it is not passed (1 stays for an error). `max_csv_rows` and `check_tolerance_mm` of `tools.cfg` bound the tables and the sizes, and a row that is wrong is named by its number. `profile FILE.json ID MATERIAL_ID`, in a build with `--features common-machining`, reads the starting point of a tool in a material from the machining database of EH3D-COMMON and says first that the figures were not tried on a machine.
+* **Sheets of stencil material, a check of the crib and a cutting profile:** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` keeps a sheet beside the tools (its material, its thickness, how much each aperture is made smaller on each side, the kerf of the beam, and the least aspect ratio and area ratio of an aperture, 0 for no limit); `list-sheets`, `remove-sheet`, `export-sheets-csv` and `import-sheets-csv` handle them. The table of the tools keeps its columns and holds no sheet, so a program that reads it reads it as before; the sheets have a table of their own whose `kind` is always `sheet`, and a crib that has sheets is written as format 2, which a program that only knows format 1 refuses instead of dropping the sheets. `check FILE.json [--needs TABLE.csv]` checks that every tool (by name and diameter) and every sheet (by name and thickness) that a job needs, written as a table with the columns `name,kind,size_mm`, is in the crib and that the crib agrees with itself, and ends with the exit code 2 when it is not passed (1 stays for an error). `max_csv_rows` and `check_tolerance_mm` of `tools.cfg` bound the tables and the sizes, and a row that is wrong is named by its number. `profile FILE.json ID MATERIAL_ID`, in a build with `--features common-machining`, reads the starting point of a tool in a material from the machining database of EH3D-COMMON and says first that the figures were not tried on a machine. A table of needs with no row cannot pass: `check` prints `CHECK=INCONCLUSIVE` and ends with 2; `inconclusive_exit_zero = yes` in `tools.cfg` ends it with 0, and the output still says it.
 
 ## 🔒 Security & Safety
 
@@ -192,7 +192,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 286 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 287 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 

@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A table of needs with no row is not a pass (fix, changes the exit code):** `check --needs` with a table that held only its header said `CHECK=PASS` and ended with 0 although nothing the job needs had been looked for. It now ends with 2 and says `CHECK=INCONCLUSIVE`. New setting `inconclusive_exit_zero` (no) of `tools.cfg` gives the exit code 0 back.
+- **1 more test** of the Rust code, for the above.
+
 - The columns of the two tables that the milling and stencil programs of the suite read (`export-csv` and `export-sheets-csv`) and the words of the kinds of tool are held by tests, and the register of requirements now says that those programs read them.
 - **2 more tests** of the Rust code, for the above.
 

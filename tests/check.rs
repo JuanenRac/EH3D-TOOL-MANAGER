@@ -297,3 +297,25 @@ fn the_sheet_commands_add_list_export_import_and_remove_and_leave_the_tools_alon
         .2
         .contains("common-machining"));
 }
+
+#[test]
+fn a_table_of_needs_with_no_row_is_inconclusive_and_not_a_pass() {
+    let d = dir("no_needs");
+    let crib = d.join("crib.json");
+    store::save(&shop(), &crib).unwrap();
+    let crib_arg = crib.to_str().unwrap();
+    let none = d.join("none.csv");
+    std::fs::write(&none, format!("{NEEDS_HEADER}\n")).unwrap();
+    let args = ["check", crib_arg, "--needs", none.to_str().unwrap()];
+    let (code, out, err) = run(&d, &args);
+    assert_eq!(code, 2, "{out}{err}");
+    assert!(
+        out.contains("CHECK=INCONCLUSIVE") && !out.contains("CHECK=PASS"),
+        "{out}"
+    );
+    // the setting of tools.cfg gives the exit code 0 back; the output still says it
+    std::fs::write(d.join("tools.cfg"), "inconclusive_exit_zero = yes\n").unwrap();
+    let (code, out, err) = run(&d, &args);
+    assert_eq!(code, 0, "{out}{err}");
+    assert!(out.contains("CHECK=INCONCLUSIVE"), "{out}");
+}

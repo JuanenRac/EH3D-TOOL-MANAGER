@@ -54,6 +54,8 @@ pub struct Settings {
     pub max_csv_rows: usize,
     /// How far a size asked of a tool or a sheet may be from the one in the crib in `check`, in mm.
     pub check_tolerance_mm: f64,
+    /// A `check` that found no problem but could not look at what was asked ends with 0, as it did before; off (the default) ends with 2.
+    pub inconclusive_exit_zero: bool,
     /// The link to the EH3D server (`server_address`, `server_token`, `server_machine`, `server_timeout_s`, `server_retries`, `server_mdns`, `server_max_answer_mib`): off until
     /// `server_address` is set.
     pub server: eh3d_serverclient::Settings,
@@ -72,6 +74,7 @@ impl Default for Settings {
             lock_wait_s: DEFAULT_LOCK_WAIT_S,
             max_csv_rows: DEFAULT_MAX_CSV_ROWS as usize,
             check_tolerance_mm: DEFAULT_CHECK_TOLERANCE_MM,
+            inconclusive_exit_zero: false,
             server: eh3d_serverclient::Settings::default(),
             params: CalcParams::default(),
         }
@@ -183,6 +186,17 @@ impl Settings {
                 }
                 "check_tolerance_mm" => {
                     s.check_tolerance_mm = float(line, key, value, CHECK_TOLERANCE_LIMITS)?;
+                }
+                "inconclusive_exit_zero" => {
+                    s.inconclusive_exit_zero = match value {
+                        "yes" => true,
+                        "no" => false,
+                        _ => {
+                            return Err(format!(
+                                "{CONFIG_FILE} line {line}: inconclusive_exit_zero is '{value}', yes or no is needed"
+                            ))
+                        }
+                    };
                 }
                 k if crate::server::is_server_key(k) => {
                     s.server
