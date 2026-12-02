@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.5] - Two programs changing one crib no longer hold two locks, and an empty table of needs is not a pass
+
 - **Two programs that change one crib at the same moment no longer fail or hold two different locks (fix):** the name of the lock file was asked to the system through the crib itself, which can answer with the name of the copy being replaced (`file_unwritable: ... Access is denied` on Windows). It is now made from the directory of the crib and its name.
 
 - **A table of needs with no row is not a pass (fix, changes the exit code):** `check --needs` with a table that held only its header said `CHECK=PASS` and ended with 0 although nothing the job needs had been looked for. It now ends with 2 and says `CHECK=INCONCLUSIVE`. New setting `inconclusive_exit_zero` (no) of `tools.cfg` gives the exit code 0 back.
