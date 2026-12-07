@@ -70,7 +70,7 @@ v_bit_flat_mm = 0.1
 
 # The link to the EH3D server (the keys are checked with their ranges; the mode is off until server_address is set).
 # The address of the server, host:port.
-# server_address = 192.168.0.180:18200
+# server_address = 192.0.2.10:18200
 # The token of this program, made by the administrator of the server (write-only: it is never shown).
 # server_token = eh3d_the-token-made-for-this-program
 # The machine the server works for, when it is one of several.

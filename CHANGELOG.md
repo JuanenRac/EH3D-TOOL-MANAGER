@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The example settings use an address of the documentation range:** the commented `server_address` of `tools.cfg.example` now reads `192.0.2.10:18200` instead of the address of a real machine.
+- **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` fails when a tracked file holds it, and asks for an address of the documentation range `192.0.2.0/24`.
+
 ## [0.1.5] - Two programs changing one crib no longer hold two locks, and an empty table of needs is not a pass
 
 - **Two programs that change one crib at the same moment no longer fail or hold two different locks (fix):** the name of the lock file was asked to the system through the crib itself, which can answer with the name of the copy being replaced (`file_unwritable: ... Access is denied` on Windows). It is now made from the directory of the crib and its name.
