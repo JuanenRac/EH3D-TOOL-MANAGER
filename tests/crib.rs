@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/crib.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 use eh3d_tool_manager::calc::{feeds_speeds, Material};
 use eh3d_tool_manager::csv::{from_csv, parse_records, to_csv, HEADER};
 use eh3d_tool_manager::model::{Crib, Kind, Tool, Wear};

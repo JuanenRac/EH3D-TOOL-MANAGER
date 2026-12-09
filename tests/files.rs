@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/files.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The size limit of the crib and CSV files that are read and the atomic write of the files that are written.
 
 use eh3d_tool_manager::files::{

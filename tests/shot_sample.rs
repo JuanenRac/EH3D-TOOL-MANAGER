@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/shot_sample.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The sample crib of the repository is what the pictures of the window show: it must load, and the window of a picture must open it without reading anything of the person's.
 
 use eh3d_tool_manager::lang::Lang;

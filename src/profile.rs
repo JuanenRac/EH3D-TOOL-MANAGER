@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/profile.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The cutting profile of a tool in a material, read from the machining database of EH3D-COMMON (`eh3d_materials::machining`). It is a reference that is only read: nothing from the
 //! database is copied into the crib, and no figure is made up here. Every figure of the database is a starting point that nobody has tried on a machine unless the point says so, and the
 //! text of a profile says so in its first line. This module is built only with the feature `common-machining`.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/gui_main.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 // EH3D-TOOL-MANAGER - the window, as a program of its own.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //! `eh3d-tools-gui` opens the window. It is built with `--features gui`. On Windows it is a program of the graphical subsystem, so no console window opens behind it; for that

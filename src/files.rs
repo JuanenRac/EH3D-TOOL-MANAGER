@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/files.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Reading a file with a limit of size, writing one so that it is never left half written and locking one while it is changed. Every refusal starts with a code that does not
 //! change (`file_too_large`, `file_unreadable`, `file_not_text`, `file_unwritable`, `file_locked`, `file_changed`), followed by the name of the file.
 

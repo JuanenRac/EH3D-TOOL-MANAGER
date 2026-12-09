@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/fuzz.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A fuzz with a fixed seed of the readers of tables and of the crib: whatever the text, a reader answers with a value or with an error and never panics, and what it reads writes back
 //! to the same value. The generator reads no clock, so a run is the same every time.
 

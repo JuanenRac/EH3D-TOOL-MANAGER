@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/vbit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The width of the cut of a V-bit: `2 * depth * tan(angle / 2) + flat`, as a command (`vbit`), as the diameter a V-bit works with in `calc --depth`, and with the angle and the flat of
 //! `tools.cfg`. The values are worked out by hand.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/calc.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Feeds and speeds to START from: a surface speed and a chip load per material, limited by what the spindle can turn. They are starting points to try on a scrap board, not a promise.
 //! Every number that was chosen by hand (the surface speeds, the chip loads and the factors) is a field of `CalcParams`: its defaults are below and `tools.cfg` can change them.
 

@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.
 - **The example settings use an address of the documentation range:** the commented `server_address` of `tools.cfg.example` now reads `192.0.2.10:18200` instead of the address of a real machine.
 - **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` fails when a tracked file holds it, and asks for an address of the documentation range `192.0.2.0/24`.
 

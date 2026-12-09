@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/sync.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tool crib on the EH3D server: the table of the tools is kept as a project of the server, one revision for each time it is pushed, so that another computer (or the
 //! same one after a mistake) can read the last one back, and the history can be listed. The crib travels as an artifact (`application/json`) and each revision of the
 //! project points to one artifact, through the routes `/api/v1/artifacts` and `/api/v1/projects` of the server; none of them needs a header, and a revision says which

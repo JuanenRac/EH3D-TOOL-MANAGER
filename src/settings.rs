@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/settings.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The settings that a person may change, read from the lines of `tools.cfg`: the language and the size of the window, the file of the crib, the speed of the spindle the calculator
 //! starts with and every number the feeds and speeds are worked out with. A key that is not here is left alone; a value that makes no sense is an error that names the line, never a
 //! value that only looks right.

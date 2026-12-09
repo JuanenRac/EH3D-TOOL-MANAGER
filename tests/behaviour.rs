@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/behaviour.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Behaviour of the library at the exact edge of each rule: the cut and its limits, the wear, the numbers of the crib, the check and its report, the sheets, the tables and the JSON
 //! document (also with seeded random cribs), the files, the settings and the words of the eight languages. Nothing here uses a clock or the network.
 

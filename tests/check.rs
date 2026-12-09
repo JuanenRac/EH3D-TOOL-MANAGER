@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/check.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The check of the crib against the tools and the sheets a job needs, and the command line that runs it (the exit codes, the sheet commands).
 
 use eh3d_tool_manager::check::{check, parse_needs, NeedKind, NEEDS_HEADER};

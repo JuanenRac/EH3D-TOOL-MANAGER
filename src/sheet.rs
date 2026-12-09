@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/sheet.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A sheet of the material a stencil is cut from: what the program that cuts a stencil needs to know about the sheet, kept in the crib beside the tools. A sheet has a material, a
 //! thickness, how much every aperture is made smaller than the pad it prints, the kerf of its cutting beam (or 0 to take the kerf from a laser tool of the crib) and the least
 //! aspect ratio and area ratio an aperture may have in it (0 for no limit). No figure here is a default of the program: a sheet holds what the person wrote, and a limit that is 0 is

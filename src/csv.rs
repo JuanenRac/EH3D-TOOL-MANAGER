@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/csv.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The crib as a CSV table, to open in a spreadsheet: a header row, commas, and double quotes around a text that has a comma, a quote or a line break.
 
 use crate::model::{Crib, Kind, Tool};

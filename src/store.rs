@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/store.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The crib as a JSON document (`{"schema_version":1,"tools":[...]}`), read with care. A crib that has sheets of stencil material is written as format 2 (the same document with
 //! `sheets` and `next_sheet_id`), so that a program that only knows format 1 refuses it instead of dropping the sheets when it saves; a crib with no sheet is written as format 1,
 //! byte for byte as before.

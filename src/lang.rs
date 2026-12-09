@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - src/lang.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The words of the window in the eight languages of the repository (English, Spanish, German, French, Italian, Japanese, Chinese and Portuguese of Portugal).
 //! Every sentence is one entry of the list below with its eight texts in that order, so a sentence cannot be added without all of them (the compiler counts them) and the
 //! list of all sentences is made from the same entries (the tests walk it).

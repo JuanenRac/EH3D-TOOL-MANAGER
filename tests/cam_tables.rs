@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/cam_tables.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The two tables that other programs of the suite read: the milling program reads the tools by the names of their columns and the stencil program reads the width of a laser tool
 //! and the sheets. A column that is renamed or a kind that is written another way would stop them, so the names are held here.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-TOOL-MANAGER - tests/profile.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The cutting profile of a tool in a material, read from the machining database of EH3D-COMMON. These tests are built only with `--features common-machining`, because the database
 //! is in the releases of EH3D-COMMON from the one that added the module `machining`.
 #![cfg(feature = "common-machining")]
