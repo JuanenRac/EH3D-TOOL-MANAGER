@@ -5,7 +5,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
 | Every CAM program reading the crib | The milling program reads the table of tools and the stencil program the laser width and the sheets; the others keep their own tool tables | the programs that cut agree on the crib as their source of tools |
-| The 2D profile of each tool | The crib holds the sizes of a tool, not its shape | a CAM program needs the shape for its paths |
+| A window and a command to draw and edit the 2D profile of a tool | The profile is kept in the crib and read by the library, but only code can write it; the shape a kind of tool is said to have is not a measure of the tool | a person has measured a tool and a CAM program asks for its profile |
 | A file dialog in the window | The window asks for the file as a written path | the window has been looked at on a screen of each system |
 | A database for the crib | A JSON file is enough for one shop and one person at a time; the server keeps revisions for the rest | several programs write the crib at the same time |
 | Feeds and speeds checked on a machine | The numbers are typical values and nothing here has run on a machine | a person cuts with a tool and gives the result |
