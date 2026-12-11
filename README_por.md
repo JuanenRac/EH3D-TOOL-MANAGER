@@ -18,7 +18,7 @@
 
 ---
 
-**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-tools`) com 287 testes que correm num computador: guarda as ferramentas com a sua geometria e desgaste, armazena-as em JSON ou CSV e calcula avanços e velocidades de partida por material. Uma janela (`eh3d-tools-gui`, compilada com a funcionalidade `gui`) está escrita e a sua lógica está testada, mas não foi compilada nem vista num ecrã; nada foi experimentado numa máquina e nada foi verificado com uma coleção de ficheiros reais.
+**Verificação de honestidade - o que funciona hoje:** uma biblioteca Rust e um programa de linha de comandos (`eh3d-tools`) com 303 testes que correm num computador: guarda as ferramentas com a sua geometria e desgaste, armazena-as em JSON ou CSV e calcula avanços e velocidades de partida por material. Uma janela (`eh3d-tools-gui`, compilada com a funcionalidade `gui`) está escrita e a sua lógica está testada, mas não foi compilada nem vista num ecrã; nada foi experimentado numa máquina e nada foi verificado com uma coleção de ficheiros reais.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Versão | `0.1.5` |
 | Maturidade | Estrutura inicial |
-| Testes | 287 |
+| Testes | 303 |
 | Tecnologias | Rust |
 | Em hardware real | Não experimentado: nada disto correu numa máquina |
 
@@ -47,7 +47,7 @@ Cada linha é uma parte deste repositório e a luz diz até onde chega hoje. É 
 |---|---|---|
 | Núcleo | 🟡 | guarda as ferramentas com a sua geometria e desgaste, armazena-as em JSON ou CSV e calcula avanços e velocidades de partida por material; testado num computador com entradas normais e danificadas, não com uma coleção de ficheiros reais. |
 | Linha de comandos | 🟡 | `eh3d-tools` executa as mesmas funções da biblioteca e imprime o resultado; cada erro volta como mensagem e código de saída diferente de zero. |
-| Testes | 🟡 | 287 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas, e um turno simulado de trabalhos (relatórios que não são números, ferramentas que já não existem, gravações que falham, um ficheiro do armazém cortado a meio) com a sua recuperação. |
+| Testes | 🟡 | 303 testes passam (`cargo test`), com casos normais, casos-limite e entradas danificadas, e um turno simulado de trabalhos (relatórios que não são números, ferramentas que já não existem, gravações que falham, um ficheiro do armazém cortado a meio) com a sua recuperação. |
 | Segurança | 🟡 | Rust seguro e simples (`forbid(unsafe_code)`): nada entra em pânico com os ficheiros recebidos e um valor mau é um erro com o seu motivo; sem revisão independente. |
 | Janela | 🟠 | Escrita (egui, `--features gui`, programa `eh3d-tools-gui`): uma tabela das ferramentas que se adicionam, alteram e removem com as verificações da linha de comandos, filtros e pesquisa, importação e exportação de CSV com os erros da biblioteca e uma calculadora de avanços e velocidades que mostra as suas fórmulas e condições; a sua lógica está testada, mas ainda não foi compilada nem vista num ecrã. |
 | Hardware real | 🔴 | Não experimentado: nada disto foi executado numa máquina. |
@@ -100,6 +100,7 @@ Como as partes deste repositório se encaixam: quem o usa, o que contém e de qu
 * **Repor a ficha anterior:** `eh3d-tools restore FICHEIRO.json` substitui o ficheiro por `FICHEIRO.json.bak` (a ficha que a última gravação guardou) depois de verificar que a cópia se lê, mantém o ficheiro substituído como `FICHEIRO.json.damaged` e avisa que o que foi gravado depois dessa cópia não está nela; a janela tem um botão "Restaurar cópia" para o mesmo. Nada é reposto por si só.
 * **Listar, uma ferramenta por inteiro, substituir, retirar e as somas:** `eh3d-tools list FICHEIRO.json [--kind TIPO] [--worn] [--sort id|name|wear]` mostra só um tipo ou só as ferramentas gastas, por número, por nome ou as mais gastas primeiro (e diz `no tool matches` quando nenhuma serve); `show FICHEIRO.json ID` imprime todos os valores de uma ferramenta e o que falta até cada limite; `replace FICHEIRO.json ID` coloca uma ferramenta nova no lugar de uma gasta (os contadores voltam a zero, o resto fica e o armazém anterior é guardado como `.bak`); `remove FICHEIRO.json ID` retira uma ferramenta (o seu número não volta a ser dado); `stats FICHEIRO.json` soma por tipo as ferramentas, horas, metros, furos e ferramentas a substituir. Cada uma é uma função da biblioteca (`Crib::select`, `Tool::remaining`, `Crib::replace_tool`, `Crib::summary`).
 * **Folhas de máscara, uma verificação do armazém e um perfil de corte:** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` guarda uma folha junto das ferramentas (o seu material, a sua espessura, quanto cada abertura é reduzida de cada lado, o kerf do feixe e o rácio de aspeto e o rácio de área mínimos de uma abertura, 0 para sem limite); `list-sheets`, `remove-sheet`, `export-sheets-csv` e `import-sheets-csv` tratam delas. A tabela das ferramentas mantém as suas colunas e não leva folhas, pelo que um programa que a lê lê-a como antes; as folhas têm uma tabela própria cujo `kind` é sempre `sheet`, e um armazém com folhas é escrito no formato 2, que um programa que só conhece o formato 1 recusa em vez de perder as folhas. `check FILE.json [--needs TABLE.csv]` verifica que cada ferramenta (por nome e diâmetro) e cada folha (por nome e espessura) de que um trabalho precisa, escrito como uma tabela com as colunas `name,kind,size_mm`, está no armazém e que o armazém é coerente consigo mesmo, e termina com o código de saída 2 quando não é superado (o 1 fica para um erro). `max_csv_rows` e `check_tolerance_mm` de `tools.cfg` limitam as tabelas e os tamanhos, e uma linha errada é indicada pelo seu número. `profile FILE.json ID MATERIAL_ID`, numa compilação com `--features common-machining`, lê o ponto de partida de uma ferramenta num material a partir da base de dados de maquinação do EH3D-COMMON e diz primeiro que os valores não foram experimentados numa máquina. Uma tabela de necessidades sem nenhuma linha não pode passar: `check` escreve `CHECK=INCONCLUSIVE` e termina com 2; `inconclusive_exit_zero = yes` em `tools.cfg` termina-o com 0, e a saída continua a dizê-lo.
+* **O perfil 2D de uma ferramenta** (`src/outline.rs`): o meio contorno da ponta de corte, da ponta para cima, é guardado no armazém sob a chave `profile_2d` da ferramenta (uma lista de pares `[radius_mm, z_mm]`) e um programa que não o conhece mantém-no como estava. `default_for` dá a forma que se diz ter um tipo de ferramenta (uma broca com a ponta de 118 graus, uma fresa plana, uma fresa em V com o seu ângulo); um perfil que não encaixa na ferramenta, que desce ou que tem mais de 64 pontos é recusado. É a forma do tipo e não uma medida da ferramenta.
 
 ## 🔒 Segurança e proteção
 
@@ -129,6 +130,7 @@ EH3D-TOOL-MANAGER/
 │   ├── lib.rs                                   a biblioteca: o que cada comando usa
 │   ├── main.rs                                  a linha de comandos
 │   ├── model.rs                                 uma parte da lógica
+│   ├── outline.rs                               o perfil 2D de uma ferramenta: o seu meio contorno, guardado no armazém
 │   ├── profile.rs                               o perfil de corte de uma ferramenta num material (feature common-machining)
 │   ├── settings.rs                              as definições de tools.cfg: idioma, tamanho da janela, ficheiro do armazém e os números do cálculo
 │   ├── sheet.rs                                 uma folha de máscara: espessura, redução, kerf e rácios
@@ -142,6 +144,7 @@ EH3D-TOOL-MANAGER/
 │   ├── vbit.rs                                  testes da largura do corte de uma fresa em V: o comando, a profundidade em calc e as definições
 │   ├── check.rs                                 testes da verificação, dos seus códigos de saída e dos comandos de folhas
 │   ├── fuzz.rs                                  um fuzz com semente fixa dos leitores de tabelas e armazém
+│   ├── outline.rs                               testes do perfil 2D: guardado, lido, recusado e hostil
 │   ├── profile.rs                               testes do perfil de corte (feature common-machining)
 │   ├── sheets.rs                                testes das folhas: modelo, JSON, tabela e limites de leitura
 │   ├── cam_tables.rs                            testes das colunas que outros programas leem das duas tabelas
@@ -192,7 +195,7 @@ Para tirar uma captura da janela sem a abrir à mão, execute-o com `--shot FICH
 
 ## 🧪 Testes
 
-O conjunto tem 287 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` (também com `--features gui`) com avisos como erros e `python -I tools/ci_validate.py`.
+O conjunto tem 303 testes (`cargo test`, executados em Windows e Linux no CI). Verificam os casos normais, os casos-limite e as entradas danificadas: ficheiros vazios, lixo e ficheiros cortados nunca provocam pânico. O CI executa ainda `cargo fmt --check`, `cargo clippy` (também com `--features gui`) com avisos como erros e `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilação e publicação
 
@@ -225,6 +228,7 @@ EH3D-TOOL-MANAGER/
 │   ├── lib.rs                                   a biblioteca: o que cada comando usa
 │   ├── main.rs                                  a linha de comandos
 │   ├── model.rs                                 uma parte da lógica
+│   ├── outline.rs                               o perfil 2D de uma ferramenta: o seu meio contorno, guardado no armazém
 │   ├── profile.rs                               o perfil de corte de uma ferramenta num material (feature common-machining)
 │   ├── settings.rs                              as definições de tools.cfg: idioma, tamanho da janela, ficheiro do armazém e os números do cálculo
 │   ├── sheet.rs                                 uma folha de máscara: espessura, redução, kerf e rácios
@@ -238,6 +242,7 @@ EH3D-TOOL-MANAGER/
 │   ├── vbit.rs                                  testes da largura do corte de uma fresa em V: o comando, a profundidade em calc e as definições
 │   ├── check.rs                                 testes da verificação, dos seus códigos de saída e dos comandos de folhas
 │   ├── fuzz.rs                                  um fuzz com semente fixa dos leitores de tabelas e armazém
+│   ├── outline.rs                               testes do perfil 2D: guardado, lido, recusado e hostil
 │   ├── profile.rs                               testes do perfil de corte (feature common-machining)
 │   ├── sheets.rs                                testes das folhas: modelo, JSON, tabela e limites de leitura
 │   ├── cam_tables.rs                            testes das colunas que outros programas leem das duas tabelas

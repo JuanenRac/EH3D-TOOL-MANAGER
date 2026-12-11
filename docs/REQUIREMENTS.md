@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because the wear and the feeds and speeds have not been checked on a real machine.
 
-The register has 42 requirements: 31 implemented, 7 prototype, 4 planned and 0 validated. By progress: 31 done, 7 partial, 2 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 42 requirements: 32 implemented, 7 prototype, 3 planned and 0 validated. By progress: 32 done, 7 partial, 1 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -66,7 +66,7 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | ID | Requirement | State | Progress | Evidence | Test | Limits |
 |---|---|---|---|---|---|---|
 | TMGR-027 | The CAM programs read the crib instead of their own tool tables. | prototype | partial | host-test | `cam_tables::the_table_of_tools_keeps_the_columns_and_kinds_the_cam_programs_read` | The milling program reads the table of tools and the stencil program the width of a laser tool, from a file exported by hand; other programs keep their own tables, and only the columns are tested here. |
-| TMGR-028 | The 2D profile of each tool is kept in the crib. | planned | pending | none | `planned:profile::a_tool_keeps_its_2d_profile` | The crib holds sizes only. |
+| TMGR-028 | The 2D profile of each tool is kept in the crib. | implemented | done | host-test | `outline::a_tool_keeps_its_2d_profile` | The profile of a kind of tool is the shape that kind is said to have, not a measure of the tool; no window edits it yet. |
 | TMGR-029 | The window has a file dialog for the crib and the CSV table. | planned | pending | none | `planned:file_dialog::the_window_opens_a_crib_with_a_dialog` | The window asks for a written path today. |
 | TMGR-030 | The feeds and speeds are checked on a machine. | planned | blocked | none | `planned:real_cuts::the_feeds_and_speeds_cut_well_on_a_machine` | Needs a machine and a person. |
 | TMGR-031 | The window is looked at on a screen of each system. | planned | blocked | none | `planned:window_screen::the_window_matches_the_reference_picture` | Needs a person at a screen. |

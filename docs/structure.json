@@ -171,6 +171,19 @@
           }
         },
         {
+          "name": "outline.rs",
+          "desc": {
+            "en": "the 2D profile of a tool: its half outline, kept in the crib",
+            "es": "el perfil 2D de una herramienta: su media silueta, guardada en el almacén",
+            "de": "das 2D-Profil eines Werkzeugs: seine halbe Kontur, im Magazin gespeichert",
+            "fr": "le profil 2D d'un outil : son demi-contour, gardé dans le magasin",
+            "it": "il profilo 2D di un utensile: il suo mezzo contorno, tenuto nel magazzino",
+            "ja": "工具の 2D プロファイル：半分の輪郭を保管庫に保持",
+            "zh": "刀具的 2D 档案：其半边轮廓，保存在刀库中",
+            "pt": "o perfil 2D de uma ferramenta: o seu meio contorno, guardado no armazém"
+          }
+        },
+        {
           "name": "profile.rs",
           "desc": {
             "en": "the cutting profile of a tool in a material (feature common-machining)",
@@ -331,6 +344,19 @@
             "ja": "表と保管庫の読み取りの固定シードによるファズ",
             "zh": "对表格和刀库读取器的固定种子模糊测试",
             "pt": "um fuzz com semente fixa dos leitores de tabelas e armazém"
+          }
+        },
+        {
+          "name": "outline.rs",
+          "desc": {
+            "en": "tests of the 2D profile of a tool: kept, read back, refused and hostile",
+            "es": "pruebas del perfil 2D de una herramienta: guardado, leído, rechazado y hostil",
+            "de": "Tests des 2D-Profils: gespeichert, gelesen, abgelehnt und feindlich",
+            "fr": "tests du profil 2D : gardé, relu, refusé et hostile",
+            "it": "test del profilo 2D: tenuto, riletto, rifiutato e ostile",
+            "ja": "2D プロファイルのテスト：保持・読み戻し・拒否・悪意ある入力",
+            "zh": "2D 档案的测试：保存、读回、拒绝和恶意输入",
+            "pt": "testes do perfil 2D: guardado, lido, recusado e hostil"
           }
         },
         {

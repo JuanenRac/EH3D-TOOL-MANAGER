@@ -17,6 +17,7 @@ pub mod files;
 pub mod gui;
 pub mod lang;
 pub mod model;
+pub mod outline;
 #[cfg(feature = "common-machining")]
 pub mod profile;
 pub mod server;
