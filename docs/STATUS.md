@@ -6,7 +6,7 @@ EH3D-TOOL-MANAGER is a working program on a computer: a library (`eh3d_tool_mana
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 32 implemented, 7 prototype, 3 planned and 0 validated. By progress: 32 done, 7 partial, 1 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 32 implemented, 8 prototype, 2 planned and 0 validated. By progress: 32 done, 8 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
@@ -25,7 +25,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 ## Known technical debt and omitted tests
 
 * The feeds and speeds are starting points taken from typical values and were not checked on a machine.
-* The window asks for the crib file and the CSV table as written paths: there is no file dialog.
+* The dialog that chooses the crib file and the CSV table is drawn by the window and has not been looked at on a screen; its list of files and its choice are tested without one.
 * The sheets, the check and the cutting profile are on the command line only; the window does not show them.
 * The drawing of the window is not covered by tests; only its logic is, and no person has looked at it on a screen.
 * Tests that need a machine or a screen are not written: the register names each as `planned:` with the test that will show it.

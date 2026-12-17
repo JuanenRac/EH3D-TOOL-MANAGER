@@ -28,6 +28,19 @@
       "accent": "a",
       "rows": [
         {
+          "name": "browse.rs",
+          "desc": {
+            "en": "the list of files of the window that chooses a file",
+            "es": "la lista de ficheros de la ventana que elige un fichero",
+            "de": "die Dateiliste des Fensters, das eine Datei wählt",
+            "fr": "la liste de fichiers de la fenêtre qui choisit un fichier",
+            "it": "l'elenco dei file della finestra che sceglie un file",
+            "ja": "ファイルを選ぶウィンドウのファイル一覧",
+            "zh": "选择文件的窗口的文件列表",
+            "pt": "a lista de ficheiros da janela que escolhe um ficheiro"
+          }
+        },
+        {
           "name": "calc.rs",
           "desc": {
             "en": "a part of the logic",

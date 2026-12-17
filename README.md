@@ -18,7 +18,7 @@
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-tools`) with 303 tests that run on a computer: keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material. A window (`eh3d-tools-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been built or looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-tools`) with 312 tests that run on a computer: keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material. A window (`eh3d-tools-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been built or looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Version | `0.1.6` |
 | Maturity | Scaffolding |
-| Tests | 303 |
+| Tests | 312 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -47,7 +47,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Core | 🟡 | keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material; tested on a computer with normal and damaged input, not with a collection of real files. |
 | Command line | 🟡 | `eh3d-tools` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 303 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated shift of jobs (reports that are not numbers, tools that are gone, saves that fail, a crib file cut in the middle) with its recovery. |
+| Tests | 🟡 | 312 tests pass (`cargo test`), with normal cases, edge cases and damaged input, and a simulated shift of jobs (reports that are not numbers, tools that are gone, saves that fail, a crib file cut in the middle) with its recovery. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`, program `eh3d-tools-gui`): a table of the tools that are added, changed and removed with the checks of the command line, filters and search, CSV import and export with the errors of the library, and a calculator of feeds and speeds that shows its formulas and conditions; its logic is tested, but it has not been built or looked at on a screen yet. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -119,6 +119,7 @@ The library is `eh3d_tool_manager` (`use eh3d_tool_manager::...`); the command l
 ```text
 EH3D-TOOL-MANAGER/
 ├── src/
+│   ├── browse.rs                                the list of files of the window that chooses a file
 │   ├── calc.rs                                  a part of the logic
 │   ├── check.rs                                 the check: the tools and sheets a job needs are in the crib
 │   ├── cli_args.rs                              the arguments of the command line, read strictly
@@ -195,7 +196,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 303 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 312 tests (`cargo test`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
@@ -217,6 +218,7 @@ Each release has the command line program and the window for Windows (64 and 32 
 ```text
 EH3D-TOOL-MANAGER/
 ├── src/
+│   ├── browse.rs                                the list of files of the window that chooses a file
 │   ├── calc.rs                                  a part of the logic
 │   ├── check.rs                                 the check: the tools and sheets a job needs are in the crib
 │   ├── cli_args.rs                              the arguments of the command line, read strictly
@@ -276,7 +278,7 @@ EH3D-TOOL-MANAGER/
 **Known limits today**
 
 * The window is written and its logic is tested, but it has not been built or looked at on a screen yet.
-* The window asks for the crib file and the CSV table as written paths (there is no file dialog yet).
+* The window has a dialog to choose the crib file and the CSV table (`src/browse.rs`); its logic is tested without a screen and no person has looked at it on a screen.
 * It has not been tried on a machine nor with a collection of real files, and it has had no independent review.
 * The crib is a JSON file, not a database; the feeds and speeds are starting points taken from typical values and have not been checked on a machine; the programs of the suite do not read the crib yet.
 

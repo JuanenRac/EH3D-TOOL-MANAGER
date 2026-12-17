@@ -716,6 +716,29 @@ impl Window {
         })
     }
 
+    /// The folder the dialog of files starts in: the one of the file written in the box, or `None` when the box has no file or the file has no folder.
+    pub fn folder_of(text: &str) -> Option<PathBuf> {
+        let t = text.trim();
+        if t.is_empty() {
+            return None;
+        }
+        Path::new(t)
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+    }
+
+    /// A crib file chosen in the dialog: its name goes into the box and it is read, as the button Open does.
+    pub fn choose_crib(&mut self, file: &Path) {
+        self.file_text = file.display().to_string();
+        self.open();
+    }
+
+    /// A CSV table chosen in the dialog: its name goes into the box; nothing is imported until the person asks.
+    pub fn choose_csv(&mut self, file: &Path) {
+        self.csv_text = file.display().to_string();
+    }
+
     /// Reads the crib file.
     pub fn open(&mut self) {
         let Some(file) = self.file_path() else {
@@ -1828,5 +1851,34 @@ mod tests {
         for s in SortKey::ALL {
             assert!(!s.msg().tr(Lang::It).is_empty());
         }
+    }
+
+    #[test]
+    fn a_file_chosen_in_the_dialog_goes_into_its_box_and_a_crib_is_read() {
+        let mut w = window("dialog_choice");
+        add(&mut w, "bit", Kind::Drill, "1.0");
+        w.save();
+        let crib = PathBuf::from(&w.file_text);
+        // the folder of the dialog is the one of the box
+        assert_eq!(Window::folder_of(&w.file_text).as_deref(), crib.parent());
+        assert_eq!(Window::folder_of("  "), None);
+        assert_eq!(Window::folder_of("crib.json"), None);
+        w.crib.tools.clear();
+        w.file_text = String::new();
+        w.choose_crib(&crib);
+        assert_eq!(w.file_text, crib.display().to_string());
+        assert_eq!(w.crib.tools.len(), 1);
+        assert!(!w.status.is_problem(), "{:?}", w.status);
+        // a file that is not a crib is told as any other failed opening, and the crib that was there stays
+        let other = crib.with_file_name("not-a-crib.json");
+        std::fs::write(&other, "hello").unwrap();
+        w.choose_crib(&other);
+        assert!(w.status.is_problem());
+        assert_eq!(w.crib.tools.len(), 1);
+        // a CSV table only goes into its box
+        let before = w.crib.tools.len();
+        w.choose_csv(&crib.with_file_name("table.csv"));
+        assert!(w.csv_text.ends_with("table.csv"));
+        assert_eq!(w.crib.tools.len(), before);
     }
 }

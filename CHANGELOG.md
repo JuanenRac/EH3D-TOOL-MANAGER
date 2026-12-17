@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A dialog to choose the crib file and the CSV table in the window:** a button Browse next to each box opens the list of files (the same one the other programs of the suite use, `src/browse.rs`): the folder of what is written in the box, its sub-folders first, the files of the kind (`.json` for the crib, `.csv` for the table) or every file, a field to type a path, and Up and Cancel. Choosing a crib puts its name in the box and reads it as the button Open does; choosing a table only puts its name in the box, nothing is imported until the person asks. The written path still works (requirement `TMGR-029`). The words are in the eight languages; the list and the choice are tested without a screen (`Window::choose_crib`, `Window::choose_csv`, `Window::folder_of`), and the drawing of the dialog has not been looked at on a screen.
+
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
 
 ## [0.1.6] - The 2D profile of a tool is kept in the crib

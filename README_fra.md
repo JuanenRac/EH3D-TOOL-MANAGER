@@ -18,7 +18,7 @@
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-tools`) avec 303 tests exécutés sur un ordinateur : garde les outils avec leur géométrie et leur usure, les stocke en JSON ou CSV et calcule des avances et vitesses de départ par matériau. Une fenêtre (`eh3d-tools-gui`, compilée avec la fonctionnalité `gui`) est écrite et sa logique est testée, mais elle n'a été ni compilée ni regardée sur un écran ; rien n'a été essayé sur une machine et rien n'a été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-tools`) avec 312 tests exécutés sur un ordinateur : garde les outils avec leur géométrie et leur usure, les stocke en JSON ou CSV et calcule des avances et vitesses de départ par matériau. Une fenêtre (`eh3d-tools-gui`, compilée avec la fonctionnalité `gui`) est écrite et sa logique est testée, mais elle n'a été ni compilée ni regardée sur un écran ; rien n'a été essayé sur une machine et rien n'a été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -31,7 +31,7 @@
 |---|---|
 | Version | `0.1.6` |
 | Maturité | Échafaudage |
-| Tests | 303 |
+| Tests | 312 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -47,7 +47,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 |---|---|---|
 | Cœur | 🟡 | garde les outils avec leur géométrie et leur usure, les stocke en JSON ou CSV et calcule des avances et vitesses de départ par matériau ; testé sur un ordinateur avec des entrées normales et abîmées, pas avec une collection de fichiers réels. |
 | Ligne de commande | 🟡 | `eh3d-tools` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 303 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées, et un poste simulé de travaux (rapports qui ne sont pas des nombres, outils disparus, sauvegardes qui échouent, fichier du magasin coupé en plein milieu) avec sa reprise. |
+| Tests | 🟡 | 312 tests passent (`cargo test`), avec des cas normaux, des cas limites et des entrées abîmées, et un poste simulé de travaux (rapports qui ne sont pas des nombres, outils disparus, sauvegardes qui échouent, fichier du magasin coupé en plein milieu) avec sa reprise. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`, programme `eh3d-tools-gui`) : un tableau des outils que l'on ajoute, modifie et retire avec les vérifications de la ligne de commande, des filtres et une recherche, l'import et l'export CSV avec les erreurs de la bibliothèque et un calculateur d'avances et de vitesses qui montre ses formules et ses conditions ; sa logique est testée, mais elle n'a pas encore été compilée ni regardée sur un écran. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -119,6 +119,7 @@ La bibliothèque est `eh3d_tool_manager` (`use eh3d_tool_manager::...`) ; la lig
 ```text
 EH3D-TOOL-MANAGER/
 ├── src/
+│   ├── browse.rs                                la liste de fichiers de la fenêtre qui choisit un fichier
 │   ├── calc.rs                                  une partie de la logique
 │   ├── check.rs                                 le contrôle : les outils et feuilles d'un travail sont dans le magasin
 │   ├── cli_args.rs                              les arguments de la ligne de commande, lus strictement
@@ -195,7 +196,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 303 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` (aussi avec `--features gui`) avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 312 tests (`cargo test`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` (aussi avec `--features gui`) avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -217,6 +218,7 @@ Chaque version contient le programme en ligne de commande et la fenêtre pour Wi
 ```text
 EH3D-TOOL-MANAGER/
 ├── src/
+│   ├── browse.rs                                la liste de fichiers de la fenêtre qui choisit un fichier
 │   ├── calc.rs                                  une partie de la logique
 │   ├── check.rs                                 le contrôle : les outils et feuilles d'un travail sont dans le magasin
 │   ├── cli_args.rs                              les arguments de la ligne de commande, lus strictement
@@ -276,7 +278,7 @@ EH3D-TOOL-MANAGER/
 **Limites connues aujourd'hui**
 
 * La fenêtre est écrite et sa logique est testée, mais elle n'a pas encore été compilée ni regardée sur un écran.
-* La fenêtre demande le fichier de l'outillage et le tableau CSV sous forme de chemins écrits (pas encore de boîte de dialogue de fichiers).
+* La fenêtre a une boîte de dialogue pour choisir le fichier de l'outillage et le tableau CSV (`src/browse.rs`) ; sa logique est testée sans écran et personne ne l'a vue sur un écran.
 * Il n'a été essayé ni sur une machine ni avec une collection de fichiers réels, et n'a pas eu de revue indépendante.
 * Le magasin est un fichier JSON, pas une base de données ; les avances et vitesses sont des points de départ tirés de valeurs typiques, non vérifiés sur une machine ; les programmes de la suite ne lisent pas encore le magasin.
 

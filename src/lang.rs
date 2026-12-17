@@ -233,6 +233,13 @@ messages! {
     StatusNeedFile => ["Write the name of the file", "Escriba el nombre del fichero", "Geben Sie den Dateinamen ein", "Écrivez le nom du fichier", "Scrivi il nome del file", "ファイル名を入力してください", "请输入文件名", "Escreva o nome do ficheiro"],
     StatusNoSelection => ["Choose a tool first", "Elija primero una herramienta", "Wählen Sie zuerst ein Werkzeug", "Choisissez d'abord un outil", "Scegli prima un utensile", "先に工具を選んでください", "请先选择一把刀具", "Escolha primeiro uma ferramenta"],
     StatusExists => ["{0}: already exists; nothing was overwritten (tick the box to replace it)", "{0}: ya existe; no se ha sobrescrito nada (marque la casilla para reemplazarlo)", "{0}: existiert bereits; nichts wurde überschrieben (Kästchen zum Ersetzen anhaken)", "{0} : existe déjà ; rien n'a été écrasé (cochez la case pour le remplacer)", "{0}: esiste già; non è stato sovrascritto nulla (spunta la casella per sostituirlo)", "{0}：すでに存在します。何も上書きしていません（置き換えるにはチェックを入れてください）", "{0}：已存在，未覆盖任何内容（勾选复选框可替换）", "{0}: já existe; nada foi substituído (marque a caixa para o substituir)"],
+    Browse => ["Browse...", "Examinar...", "Durchsuchen...", "Parcourir...", "Sfoglia...", "参照...", "浏览...", "Procurar..."],
+    OpenCribTitle => ["Open a crib file", "Abrir un fichero del almacén", "Werkzeugdatei öffnen", "Ouvrir un fichier d'outillage", "Apri un file del magazzino utensili", "工具庫ファイルを開く", "打开刀具库文件", "Abrir um ficheiro do armazém"],
+    OpenCsvTitle => ["Choose a CSV table", "Elegir una tabla CSV", "CSV-Tabelle wählen", "Choisir un tableau CSV", "Scegli una tabella CSV", "CSV 表を選ぶ", "选择 CSV 表格", "Escolher uma tabela CSV"],
+    Up => ["Up", "Subir", "Hoch", "Dossier parent", "Su", "上へ", "上一级", "Subir"],
+    AllFiles => ["All files", "Todos los ficheros", "Alle Dateien", "Tous les fichiers", "Tutti i file", "すべてのファイル", "所有文件", "Todos os ficheiros"],
+    EmptyFolder => ["No files of this kind here", "No hay ficheros de este tipo aquí", "Hier gibt es keine Dateien dieser Art", "Aucun fichier de ce type ici", "Nessun file di questo tipo qui", "この種類のファイルはありません", "此处没有这类文件", "Não há ficheiros deste tipo aqui"],
+    Cancel => ["Cancel", "Cancelar", "Abbrechen", "Annuler", "Annulla", "キャンセル", "取消", "Cancelar"],
 }
 
 impl Msg {

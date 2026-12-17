@@ -6,6 +6,7 @@
 //! The window itself (built with the `gui` feature): it draws the state of `window::Window` and passes on what the person does. Everything that can be decided without a screen is
 //! decided there, in code that is tested. The window has two pages: the table of the tools with its form, and the calculator of feeds and speeds.
 
+use crate::browse::{self, Browser};
 use crate::calc::{
     CHIP_FRACTION_LIMITS, DRILL_PLUNGE_LIMITS, MATERIALS, MAX_PASS_LIMITS, PASS_FRACTION_LIMITS,
     PLUNGE_RATIO_LIMITS, SURFACE_SPEED_LIMITS, V_BIT_ANGLE_LIMITS, V_BIT_FLAT_LIMITS,
@@ -35,6 +36,93 @@ struct App {
     win: Window,
     /// The picture mode, while the window is there only to be photographed.
     shot: Option<ShotState>,
+    /// The window of files, while the person is choosing one.
+    dialog: Option<Dialog>,
+}
+
+/// The box a chosen file goes into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Target {
+    Crib,
+    Csv,
+}
+
+/// What the window of files answered.
+enum Outcome {
+    Cancel,
+    Pick(PathBuf),
+}
+
+/// The window that chooses a file.
+struct Dialog {
+    browser: Browser,
+    target: Target,
+}
+
+/// Draws the window that chooses a file and says what the person chose.
+fn show_dialog(ctx: &egui::Context, d: &mut Dialog, lang: Lang) -> Option<Outcome> {
+    let mut outcome = None;
+    let mut open = true;
+    let title = match d.target {
+        Target::Crib => Msg::OpenCribTitle,
+        Target::Csv => Msg::OpenCsvTitle,
+    };
+    egui::Window::new(title.tr(lang))
+        .open(&mut open)
+        .collapsible(false)
+        .default_size([620.0, 460.0])
+        .show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                if ui.button(Msg::Up.tr(lang)).clicked() {
+                    d.browser.up();
+                }
+                let edit = egui::TextEdit::singleline(&mut d.browser.path_text)
+                    .desired_width(ui.available_width());
+                let response = ui.add(edit);
+                if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    if let Some(p) = d.browser.go_typed() {
+                        outcome = Some(Outcome::Pick(p));
+                    }
+                }
+            });
+            if let Some(e) = &d.browser.error {
+                ui.colored_label(DANGER, e.as_str());
+            }
+            if ui
+                .checkbox(&mut d.browser.show_all, Msg::AllFiles.tr(lang))
+                .changed()
+            {
+                d.browser.refresh();
+            }
+            egui::ScrollArea::vertical()
+                .max_height(300.0)
+                .show(ui, |ui| {
+                    if d.browser.entries.is_empty() {
+                        ui.label(egui::RichText::new(Msg::EmptyFolder.tr(lang)).color(DIM));
+                    }
+                    for e in d.browser.entries.clone() {
+                        let label = if e.is_dir {
+                            format!("{}/", e.name)
+                        } else {
+                            format!("{}    ({})", e.name, browse::size_text(e.size))
+                        };
+                        if !ui.selectable_label(false, label).clicked() {
+                            continue;
+                        }
+                        if let Some(p) = d.browser.enter(&e.name) {
+                            outcome = Some(Outcome::Pick(p));
+                        }
+                    }
+                });
+            ui.separator();
+            if ui.button(Msg::Cancel.tr(lang)).clicked() {
+                outcome = Some(Outcome::Cancel);
+            }
+        });
+    if !open && outcome.is_none() {
+        outcome = Some(Outcome::Cancel);
+    }
+    outcome
 }
 
 fn heading(ui: &mut egui::Ui, text: &str) {
@@ -61,7 +149,40 @@ fn number_row(ui: &mut egui::Ui, label: &str, value: &mut f64, limits: (f64, f64
 
 impl App {
     fn new(win: Window) -> App {
-        App { win, shot: None }
+        App {
+            win,
+            shot: None,
+            dialog: None,
+        }
+    }
+
+    /// Opens the window of files for the crib or for the CSV table, in the folder of what is written in its box.
+    fn ask(&mut self, target: Target) {
+        let (text, extensions): (&str, &[&'static str]) = match target {
+            Target::Crib => (&self.win.file_text, &["json"]),
+            Target::Csv => (&self.win.csv_text, &["csv"]),
+        };
+        let folder = Window::folder_of(text)
+            .filter(|f| f.is_dir())
+            .unwrap_or_else(browse::start_dir);
+        self.dialog = Some(Dialog {
+            browser: Browser::new(folder, extensions),
+            target,
+        });
+    }
+
+    fn dialog_window(&mut self, ctx: &egui::Context) {
+        let Some(mut dialog) = self.dialog.take() else {
+            return;
+        };
+        match show_dialog(ctx, &mut dialog, self.win.lang) {
+            None => self.dialog = Some(dialog),
+            Some(Outcome::Cancel) => {}
+            Some(Outcome::Pick(path)) => match dialog.target {
+                Target::Crib => self.win.choose_crib(&path),
+                Target::Csv => self.win.choose_csv(&path),
+            },
+        }
     }
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
@@ -111,6 +232,9 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(Msg::CribFile.tr(lang));
             ui.add(egui::TextEdit::singleline(&mut self.win.file_text).desired_width(420.0));
+            if ui.button(Msg::Browse.tr(lang)).clicked() {
+                self.ask(Target::Crib);
+            }
             if ui.button(Msg::Open.tr(lang)).clicked() {
                 self.win.open();
             }
@@ -127,6 +251,9 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(Msg::CsvFile.tr(lang));
             ui.add(egui::TextEdit::singleline(&mut self.win.csv_text).desired_width(420.0));
+            if ui.button(Msg::Browse.tr(lang)).clicked() {
+                self.ask(Target::Csv);
+            }
             if ui.button(Msg::ImportCsv.tr(lang)).clicked() {
                 self.win.import_csv();
             }
@@ -577,6 +704,7 @@ impl eframe::App for App {
         self.top_bar(ui);
         self.status_bar(ui);
         self.centre(ui);
+        self.dialog_window(&ctx);
         self.shot_tick(&ctx);
     }
 }

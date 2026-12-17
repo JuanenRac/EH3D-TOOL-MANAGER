@@ -9,6 +9,7 @@
 //! Tools (drills, end mills, V-bits, engravers, lasers, nozzles) with their geometry and their wear, stored as JSON or CSV, and the feeds and speeds to start from. With the `gui`
 //! feature it also has the window (`window` holds its state, `gui` draws it).
 
+pub mod browse;
 pub mod calc;
 pub mod check;
 pub mod csv;
