@@ -9,7 +9,7 @@ The tool crib shared by the CAM programs of the suite: drills, end mills, V-bits
 ## What it does
 
 * Keeps, beside the tools, the sheets of stencil material (material, thickness, the reduction of each aperture, the kerf of the beam and the least aspect ratio and area ratio of an aperture) in the JSON document and in a table of their own; the table of the tools does not change.
-* Checks that the tools (by name and diameter) and the sheets (by name and thickness) that a job needs are in the crib and that the crib agrees with itself, and ends with the code 2 when it does not.
+* Checks that the tools (by name and diameter) and the sheets (by name and thickness) that a job needs are in the crib and that the crib agrees with itself, and ends with the code 1 when it does not.
 * Reads the cutting profile of a tool in a material from the machining database of `EH3D-COMMON`, only in a build with the feature `common-machining`, and says first that its figures were not tried on a machine.
 * Keeps the crib as a JSON document or a CSV table for a spreadsheet, checks every value, refuses a repeated name and a field that makes no sense with its name, and names the row in every error of a CSV.
 * Numbers each tool and never gives the number of a removed tool again; writes a CSV so that a spreadsheet does not run a text that starts like a formula.

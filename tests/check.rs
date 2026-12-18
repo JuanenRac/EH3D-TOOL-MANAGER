@@ -172,7 +172,7 @@ fn run(d: &Path, args: &[&str]) -> (i32, String, String) {
 }
 
 #[test]
-fn the_command_ends_with_code_2_when_the_check_is_not_passed_and_1_when_it_cannot_run() {
+fn the_command_ends_with_code_1_when_the_check_is_not_passed_or_it_cannot_run() {
     let d = dir("exit_codes");
     let crib = d.join("crib.json");
     store::save(&shop(), &crib).unwrap();
@@ -196,18 +196,18 @@ fn the_command_ends_with_code_2_when_the_check_is_not_passed_and_1_when_it_canno
     let (code, out, _) = run(&d, &["check", crib_arg]);
     assert_eq!(code, 0, "{out}");
     let (code, out, err) = run(&d, &["check", crib_arg, "--needs", bad.to_str().unwrap()]);
-    assert_eq!(code, 2, "{out}{err}");
+    assert_eq!(code, 1, "{out}{err}");
     assert!(out.contains("CHECK=FAIL") && out.contains("no tool called 'missing'"));
     assert!(err.contains("verification not passed"));
-    // a file that cannot be read, a table that is damaged and a command with nothing to check are errors, not a check that was not passed
-    for args in [
-        vec!["check", "no-such-file.json"],
-        vec!["check", crib_arg, "--needs", "no-such-table.csv"],
-        vec!["check"],
-        vec!["nonsense"],
+    // a file that cannot be read and a table that is damaged are failures of the work (1); a command with nothing to check and an unknown command are a wrong use (2)
+    for (args, expected) in [
+        (vec!["check", "no-such-file.json"], 1),
+        (vec!["check", crib_arg, "--needs", "no-such-table.csv"], 1),
+        (vec!["check"], 2),
+        (vec!["nonsense"], 2),
     ] {
         let (code, _, err) = run(&d, &args);
-        assert_eq!(code, 1, "{args:?}: {err}");
+        assert_eq!(code, expected, "{args:?}: {err}");
     }
     std::fs::write(&bad, "name,kind\n").unwrap();
     let (code, _, err) = run(&d, &["check", crib_arg, "--needs", bad.to_str().unwrap()]);
@@ -313,7 +313,7 @@ fn a_table_of_needs_with_no_row_is_inconclusive_and_not_a_pass() {
     std::fs::write(&none, format!("{NEEDS_HEADER}\n")).unwrap();
     let args = ["check", crib_arg, "--needs", none.to_str().unwrap()];
     let (code, out, err) = run(&d, &args);
-    assert_eq!(code, 2, "{out}{err}");
+    assert_eq!(code, 1, "{out}{err}");
     assert!(
         out.contains("CHECK=INCONCLUSIVE") && !out.contains("CHECK=PASS"),
         "{out}"

@@ -616,7 +616,7 @@ fn the_command_line_never_overwrites_an_existing_crib_and_exits_with_one_on_erro
         "the second init must not wipe the crib"
     );
     let unknown = cli(&["frobnicate"]);
-    assert_eq!(unknown.status.code(), Some(1));
+    assert_eq!(unknown.status.code(), Some(2));
     assert!(text(&unknown.stderr).contains("unknown command"));
     assert!(cli(&[]).status.success(), "no arguments prints the help");
     let _ = std::fs::remove_dir_all(&dir);
@@ -645,7 +645,15 @@ fn the_command_line_reports_a_bad_flag_or_number_and_does_not_change_the_file() 
         vec!["add", f, "d", "drill", "1"],
     ] {
         let out = cli(&args);
-        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert_eq!(
+            out.status.code(),
+            Some(if args[2] == "99" || args[2] == "d" {
+                1
+            } else {
+                2
+            }),
+            "{args:?}"
+        );
         assert!(
             text(&out.stderr).starts_with("error:"),
             "{args:?}: {}",
@@ -719,7 +727,11 @@ fn the_calc_command_says_when_the_spindle_limits_the_speed() {
         vec!["calc", "drill", "1", "fr4"],
         vec!["calc", "v-bit", "3", "fr4", "20000"],
     ] {
-        assert_eq!(cli(&args).status.code(), Some(1), "{args:?}");
+        assert_eq!(
+            cli(&args).status.code(),
+            Some(if args[1] == "laser" { 1 } else { 2 }),
+            "{args:?}"
+        );
     }
 }
 
@@ -768,7 +780,7 @@ fn the_command_line_refuses_counters_that_are_not_whole_numbers() {
         vec!["calc", "drill", "1", "fr4", "60000", "--flutes", "2.9"],
     ] {
         let out = cli(&args);
-        assert_eq!(out.status.code(), Some(1), "{args:?}");
+        assert_eq!(out.status.code(), Some(2), "{args:?}");
         assert!(text(&out.stderr).contains("whole number"), "{args:?}");
     }
     assert!(cli(&[

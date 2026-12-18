@@ -40,7 +40,7 @@ const HELP: &str = "eh3d-tools: the tool crib of the EH3D Fabrication Suite
   eh3d-tools remove-sheet FILE.json ID      take a sheet out (its number is never given again)
   eh3d-tools export-sheets-csv FILE.json    the sheets as a table (kind is always sheet); the table of the tools does not change
   eh3d-tools import-sheets-csv FILE.json TABLE.csv   the sheets of the table replace the sheets; the tools stay
-  eh3d-tools check FILE.json [--needs TABLE.csv]   the tools and sheets a job needs are in the crib (the table has the columns name,kind,size_mm) and the crib agrees with itself; ends with the code 2 when it does not, or when the table has no row (inconclusive)
+  eh3d-tools check FILE.json [--needs TABLE.csv]   the tools and sheets a job needs are in the crib (the table has the columns name,kind,size_mm) and the crib agrees with itself; ends with the code 1 when it does not, or when the table has no row (inconclusive)
   eh3d-tools profile FILE.json ID MATERIAL_ID   the cutting profile of a tool in a material of the machining database (only in a build with --features common-machining); profile --materials lists them
   eh3d-tools restore FILE.json               put back FILE.json.bak (kept by the last save); the file it replaces is kept as FILE.json.damaged
   eh3d-tools calc KIND DIAMETER_MM MATERIAL MAX_RPM [--flutes N] [--angle DEG] [--depth MM]
@@ -51,7 +51,7 @@ const HELP: &str = "eh3d-tools: the tool crib of the EH3D Fabrication Suite
   eh3d-tools server [status]                  the link to the EH3D server (server_address, server_token, server_machine, server_timeout_s, server_retries, server_mdns and server_max_answer_mib of tools.cfg) and what the server answers
 
 KIND: drill, end-mill, v-bit, engraver, laser, nozzle. MATERIAL: fr4, aluminium, acrylic, wood, brass.
-Exit codes: 0 done, 1 an error (a value or a file that cannot be used), 2 a check that was not passed.
+Exit codes: 0 done, 1 a check that was not passed or a file that cannot be read or written, 2 a mistake in what was asked (an unknown command or option, a value that does not make sense or something a command needs that is missing).
 vbit works out 2 x depth x tan(angle / 2) + flat (the angle is 10 to 170 degrees, 60 and the flat 0.1 mm by default, both set in tools.cfg); calc --depth uses that width as the diameter a V-bit or an engraver works with.
 The feeds and speeds are starting points to try on a scrap board, not a promise. The numbers they are worked out with can be changed in tools.cfg (see tools.cfg.example).";
 
@@ -735,14 +735,39 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
 fn main() -> ExitCode {
     match run(env::args().skip(1).collect()) {
         Ok(()) => ExitCode::SUCCESS,
-        // a check that was not passed is not a failure of the program: it ends with the code 2
+        // a check that was not passed is not a failure of the program: it ends with the code 1, like a failure of the work
         Err(e) if e.starts_with(check::VERIFICATION_FAILED) => {
             eprintln!("verification not passed: {e}");
-            ExitCode::from(2)
+            ExitCode::from(1)
         }
         Err(e) => {
             eprintln!("error: {e}");
-            ExitCode::from(1)
+            ExitCode::from(if is_usage(&e) { 2 } else { 1 })
         }
     }
+}
+
+/// Whether an error is a wrong use of the command line (an unknown command, option or setting, a value that does not make sense or something a command needs that
+/// is missing), which ends with 2; every other error is a failure of the work (a file that cannot be read or written), which ends with 1.
+fn is_usage(message: &str) -> bool {
+    const USAGE: [&str; 17] = [
+        "unknown ",
+        "(see help)",
+        "unexpected argument",
+        " needs ",
+        "is not a number",
+        "is not a material",
+        "is not a kind",
+        "is not a tool number",
+        "is not a count",
+        "a spindle turns at least",
+        "it cannot be negative",
+        ": it must be ",
+        "the id must be",
+        "whole number of 0 or more",
+        "is not a setting",
+        "has no value",
+        "is given twice",
+    ];
+    USAGE.iter().any(|m| message.contains(m))
 }

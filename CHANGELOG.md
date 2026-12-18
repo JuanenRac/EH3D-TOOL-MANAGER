@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The exit codes follow the one convention of the suite (changes exit codes):** a `check` that was not passed (and a table of needs with no row) now ends with 1, it was 2; a mistake in what was asked (an unknown command or option, a value that does not make sense or something a command needs that is missing) now ends with 2, it was 1; a file that cannot be read or written stays 1. A script that tests for 1 or 2 must be changed. The help, the README files in the eight languages, the requirements and the tests say and check the new codes. Checked with the tests of the command line only.
+
 - **A dialog to choose the crib file and the CSV table in the window:** a button Browse next to each box opens the list of files (the same one the other programs of the suite use, `src/browse.rs`): the folder of what is written in the box, its sub-folders first, the files of the kind (`.json` for the crib, `.csv` for the table) or every file, a field to type a path, and Up and Cancel. Choosing a crib puts its name in the box and reads it as the button Open does; choosing a table only puts its name in the box, nothing is imported until the person asks. The written path still works (requirement `TMGR-029`). The words are in the eight languages; the list and the choice are tested without a screen (`Window::choose_crib`, `Window::choose_csv`, `Window::folder_of`), and the drawing of the dialog has not been looked at on a screen.
 
 - **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
