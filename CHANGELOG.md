@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.7] - The exit codes of the suite, and a dialog chooses the crib file and the CSV table
+
 - The third-party notices list every dependency of this version again.
 
 - **The exit codes follow the one convention of the suite (changes exit codes):** a `check` that was not passed (and a table of needs with no row) now ends with 1, it was 2; a mistake in what was asked (an unknown command or option, a value that does not make sense or something a command needs that is missing) now ends with 2, it was 1; a file that cannot be read or written stays 1. A script that tests for 1 or 2 must be changed. The help, the README files in the eight languages, the requirements and the tests say and check the new codes. Checked with the tests of the command line only.
