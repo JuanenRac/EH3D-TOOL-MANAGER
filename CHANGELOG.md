@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 ## [0.1.7] - The exit codes of the suite, and a dialog chooses the crib file and the CSV table
 
 - The third-party notices list every dependency of this version again.
