@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-tools`）で、コンピューター上で実行される 312 件のテストがあります：工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。ウィンドウ（`eh3d-tools-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、ビルドも画面での確認もしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-tools`）で、コンピューター上で実行される 316 件のテストがあります：工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。ウィンドウ（`eh3d-tools-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、ビルドも画面での確認もしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.1.7` |
 | 成熟度 | 足場 |
-| テスト | 312 |
+| テスト | 316 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | 工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-tools` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 312 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、数値でない報告、存在しない工具、失敗する保存、途中で切れた工具庫ファイルを含む模擬シフトとその復旧を含みます。 |
+| テスト | 🟡 | 316 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、数値でない報告、存在しない工具、失敗する保存、途中で切れた工具庫ファイルを含む模擬シフトとその復旧を含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-tools-gui`）：コマンドラインと同じ検証で工具を追加・変更・削除できる表、フィルターと検索、ライブラリのエラーを返す CSV の読み込みと書き出し、計算式と条件を示す送り・回転数の計算機。ロジックはテスト済みですが、まだビルドも画面での確認もしていません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -105,7 +105,7 @@ EH3D-TOOL-MANAGER は EH3D Fabrication Suite のプログラムの一つです�
 * **Vビットの切削幅：** `eh3d-tools vbit --depth MM [--angle 度] [--flat MM]` は `2 x 深さ x tan(角度 / 2) + 先端の平らな幅` を計算します（60 度のビットで深さ 0.5 mm なら 0.5774 mm に先端の 0.1 mm を足して 0.6774 mm）。角度は 10〜170 度、深さは 0〜100 mm、先端の幅は 0〜5 mm で、指定しない値は `tools.cfg` の値になります。`calc --depth MM` はこの幅を、Vビットや彫刻刀が送りと回転数の計算で使う径にします。ウィンドウの計算機には深さの欄があり、切削幅と数値入りの式を表示します。深さがなければ数値はこれまでどおりです。
 * **ひとつ前の控えを戻す：** `eh3d-tools restore FILE.json` は、バックアップが読めることを確かめたうえで、ファイルを `FILE.json.bak`（直近の保存が残した控え）に置き換え、置き換えたファイルは `FILE.json.damaged` として残し、そのバックアップの後に保存した内容は含まれないと警告します。ウィンドウにも同じことをする「バックアップを復元」ボタンがあります。自動で復元されることはありません。
 * **一覧、工具1本の全項目、交換、削除、合計：** `eh3d-tools list FILE.json [--kind 種類] [--worn] [--sort id|name|wear]` は、ある種類だけ、または摩耗した工具だけを、番号順、名前順、または摩耗の大きい順で表示します（該当がなければ `no tool matches` と表示）。`show FILE.json ID` は工具のすべての値と各上限までの残りを表示します。`replace FILE.json ID` は摩耗した工具の場所に新しい工具を置きます（カウンターはゼロに戻り、ほかは変わらず、直前のファイルは `.bak` として残ります）。`remove FILE.json ID` は工具を取り除きます（その番号は再び使われません）。`stats FILE.json` は種類ごとに工具数、時間、メートル、穴数、交換が必要な工具数を合計します。いずれもライブラリの関数です（`Crib::select`、`Tool::remaining`、`Crib::replace_tool`、`Crib::summary`）。
-* **ステンシル用シート、保管庫のチェック、切削プロファイル：** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` は工具と並べてシートを保存します（材料、厚さ、各開口を片側ごとにどれだけ小さくするか、ビームのカーフ、開口の最小アスペクト比と最小面積比。0 は制限なし）。`list-sheets`、`remove-sheet`、`export-sheets-csv`、`import-sheets-csv` で扱います。工具の表は列を変えず、シートを含まないので、これを読むプログラムは従来どおり読めます。シートには専用の表があり、その `kind` は常に `sheet` です。シートを持つ保管庫はフォーマット 2 で書かれ、フォーマット 1 しか知らないプログラムはシートを失わせる代わりに拒否します。`check FILE.json [--needs TABLE.csv]` は、ジョブが必要とする各工具（名前と直径）と各シート（名前と厚さ）が、`name,kind,size_mm` の列を持つ表として書かれ、保管庫にあること、そして保管庫自体が矛盾していないことを確認し、合格しなければ終了コード 1 で終わります（合格しない場合、またはファイルを読めない場合）。依頼内容の誤りは 2 で終わります。`tools.cfg` の `max_csv_rows` と `check_tolerance_mm` が表とサイズを制限し、誤った行は番号で示されます。`profile FILE.json ID MATERIAL_ID` は、`--features common-machining` でビルドした場合に、EH3D-COMMON の加工データベースから材料ごとの工具の出発点を読み、数値が機械で試されていないことを最初に伝えます。 行のない必要品の表は合格になりません。`check` は `CHECK=INCONCLUSIVE` を表示して 2 で終了します。`tools.cfg` の `inconclusive_exit_zero = yes` で 0 終了になりますが、出力にはその旨が表示されます。
+* **ステンシル用シート、保管庫のチェック、切削プロファイル：** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` は工具と並べてシートを保存します（材料、厚さ、各開口を片側ごとにどれだけ小さくするか、ビームのカーフ、開口の最小アスペクト比と最小面積比。0 は制限なし）。`list-sheets`、`remove-sheet`、`export-sheets-csv`、`import-sheets-csv` で扱います。工具の表は列を変えず、シートを含まないので、これを読むプログラムは従来どおり読めます。シートには専用の表があり、その `kind` は常に `sheet` です。シートを持つ保管庫はフォーマット 2 で書かれ、フォーマット 1 しか知らないプログラムはシートを失わせる代わりに拒否します。`check FILE.json [--needs TABLE.csv]` は、ジョブが必要とする各工具（名前と直径）と各シート（名前と厚さ）が、`name,kind,size_mm` の列を持つ表として書かれ、保管庫にあること、そして保管庫自体が矛盾していないことを確認し、合格しなければ終了コード 1 で終わります（合格しない場合、またはファイルを読めない場合）。依頼内容の誤りは 2 で終わります。`tools.cfg` の `max_csv_rows` と `check_tolerance_mm` が表とサイズを制限し、誤った行は番号で示されます。`profile FILE.json ID MATERIAL_ID` は、`--features common-machining` でビルドした場合に、EH3D-COMMON の加工データベースから材料ごとの工具の出発点を読み、数値が機械で試されていないことを最初に伝えます。 行のない必要品の表は合格になりません。`check` は `CHECK=INCONCLUSIVE` を表示して 1 で終了します。`tools.cfg` の `inconclusive_exit_zero = yes` で 0 終了になりますが、出力にはその旨が表示されます。
 * **工具の 2D プロファイル**（`src/outline.rs`）：切削端の半分の輪郭を、先端から上へ、工具のキー `profile_2d`（`[radius_mm, z_mm]` の組のリスト）で保管庫に保持し、これを知らないプログラムもそのまま保ちます。`default_for` は工具の種類が持つとされる形（先端 118 度のドリル、平らなエンドミル、角度を持つ V ビット）を返し、工具に合わないプロファイル、下がるもの、64 点を超えるものは拒否されます。これは種類の形であり、工具の測定値ではありません。
 
 ## 🔒 セキュリティと安全
@@ -120,62 +120,35 @@ EH3D-TOOL-MANAGER は EH3D Fabrication Suite のプログラムの一つです�
 
 ## 🔌 インターフェース
 
-ライブラリは `eh3d_tool_manager`（`use eh3d_tool_manager::...`）、コマンドラインは `eh3d-tools` です。コマンドは次のとおりで、結果は標準出力に表示され、エラーは標準エラー出力に 0 以外の終了コードで報告されます。ネットワークアクセスはありません。
+ライブラリは `eh3d_tool_manager`（`use eh3d_tool_manager::...`）、コマンドラインは `eh3d-tools` です。コマンドは次のとおりで、結果は標準出力に表示され、エラーは標準エラー出力に 0 以外の終了コードで報告されます。サーバーモードを指定しない限り、ネットワークは使いません（「設定」の項を参照）。
 
 ```text
-EH3D-TOOL-MANAGER/
-├── src/
-│   ├── browse.rs                                ファイルを選ぶウィンドウのファイル一覧
-│   ├── calc.rs                                  ロジックの一部
-│   ├── check.rs                                 チェック：ジョブに必要な工具とシートが保管庫にあるか
-│   ├── cli_args.rs                              コマンドライン引数（厳密に解釈）
-│   ├── csv.rs                                   ロジックの一部
-│   ├── files.rs                                 サイズ上限付きの読み込みと一時ファイル経由の書き込み
-│   ├── gui.rs                                   ウィンドウ（egui、gui 機能）：状態を描き、操作を伝える
-│   ├── gui_main.rs                              独立したウィンドウ用プログラム（Windows ではコンソールなし）
-│   ├── lang.rs                                  ウィンドウの文言（8言語）
-│   ├── lib.rs                                   ライブラリ：各コマンドが使うもの
-│   ├── main.rs                                  コマンドライン
-│   ├── model.rs                                 ロジックの一部
-│   ├── outline.rs                               工具の 2D プロファイル：半分の輪郭を保管庫に保持
-│   ├── profile.rs                               材料ごとの工具の切削プロファイル（common-machining 機能）
-│   ├── settings.rs                              tools.cfg の設定：言語、ウィンドウサイズ、工具庫ファイル、計算に使う数値
-│   ├── sheet.rs                                 ステンシル用シート：厚さ、縮小、カーフ、比率
-│   ├── shot.rs                                  ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数
-│   ├── store.rs                                 ロジックの一部
-│   └── window.rs                                画面なしのウィンドウの状態：工具庫、フォーム、フィルター、計算機
-├── tests/
-│   ├── crib.rs                                  ライブラリとコマンドラインのテスト
-│   ├── files.rs                                 サイズ上限とファイルのアトミックな書き込みのテスト
-│   ├── shot_sample.rs                           サンプルの工具一覧と画像用ウィンドウのテスト
-│   ├── vbit.rs                                  Vビットの切削幅のテスト：コマンド、calc の深さ、設定
-│   ├── check.rs                                 チェック、その終了コード、シートコマンドのテスト
-│   ├── fuzz.rs                                  表と保管庫の読み取りの固定シードによるファズ
-│   ├── outline.rs                               2D プロファイルのテスト：保持・読み戻し・拒否・悪意ある入力
-│   ├── profile.rs                               切削プロファイルのテスト（common-machining 機能）
-│   ├── sheets.rs                                シートのテスト：モデル、JSON、表、読み取り上限
-│   ├── cam_tables.rs                            他のプログラムが2つの表から読む列のテスト
-│   └── reqs.rs                                  要件一覧のテスト
-├── examples/
-│   └── crib.json                                試すためのサンプル
-├── docs/
-│   ├── architecture.json                        アーキテクチャ図のデータ
-│   ├── NOT_YET.md                               このバージョンに含めない良いアイデアとその理由、再検討の時期
-│   ├── REQUIREMENTS.md                          要件の一覧：それぞれの状態、証拠、テスト
-│   ├── SCOPE.md                                 目的、行わないこと、決して判断しないこと
-│   ├── STATUS.md                                存在するもの、足りないもの、未決のこと
-│   └── structure.json                           構成図のデータ
-├── tools/                                       CI と README のチェック、図のツール
-├── images/                                      バナーとアーキテクチャ・リポジトリ構成の図
-├── .github/                                     CI とリリースのワークフロー、Issue と PR のテンプレート
-├── eh3d.project.json                            マニフェスト：バージョン、役割、成熟度、ビルドコマンド
-├── Cargo.toml Cargo.lock                        ワークスペースと固定された依存関係
-├── rust-toolchain.toml                          固定されたRustツールチェーン
-├── CHANGELOG.md                                 各バージョンの変更点
-├── AGENTS.md                                    リポジトリを変更する人のための規則
-├── SECURITY.md SUPPORT.md                       脆弱性の報告方法と問い合わせ先
-├── CONTRIBUTING.md CODE_OF_CONDUCT.md LICENSE   貢献方法、行動規範、ライセンス
-└── tools.cfg.example                            tools.cfg のすべての設定と既定値
+eh3d-tools init FILE.json
+eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N]
+eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]
+eh3d-tools show FILE.json ID
+eh3d-tools use FILE.json ID [--hours H] [--meters M] [--holes N]
+eh3d-tools replace FILE.json ID
+eh3d-tools remove FILE.json ID
+eh3d-tools wear FILE.json
+eh3d-tools stats FILE.json
+eh3d-tools export-csv FILE.json
+eh3d-tools import-csv FILE.json TABLE.csv
+eh3d-tools add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]
+eh3d-tools list-sheets FILE.json
+eh3d-tools remove-sheet FILE.json ID
+eh3d-tools export-sheets-csv FILE.json
+eh3d-tools import-sheets-csv FILE.json TABLE.csv
+eh3d-tools check FILE.json [--needs TABLE.csv]
+eh3d-tools profile FILE.json ID MATERIAL_ID        (a build with --features common-machining; profile --materials lists them)
+eh3d-tools restore FILE.json
+eh3d-tools calc KIND DIAMETER_MM MATERIAL MAX_RPM [--flutes N] [--angle DEG] [--depth MM]
+eh3d-tools vbit --depth MM [--angle DEG] [--flat MM]
+eh3d-tools push FILE.json [--name NAME]
+eh3d-tools pull FILE.json [--name NAME] [--force]
+eh3d-tools history [--name NAME]
+eh3d-tools server [status]
+KIND: drill, end-mill, v-bit, engraver, laser, nozzle.  MATERIAL: fr4, aluminium, acrylic, wood, brass.
 ```
 
 ## ⚙️ 設定
@@ -202,7 +175,7 @@ cargo run --release --features gui --bin eh3d-tools-gui -- --shot screen.png --o
 
 ## 🧪 テスト
 
-テストは 312 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
+テストは 316 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -238,10 +211,12 @@ EH3D-TOOL-MANAGER/
 │   ├── model.rs                                 ロジックの一部
 │   ├── outline.rs                               工具の 2D プロファイル：半分の輪郭を保管庫に保持
 │   ├── profile.rs                               材料ごとの工具の切削プロファイル（common-machining 機能）
+│   ├── server.rs                                サーバーモード：プログラムの結果を成果物として EH3D サーバーに保存する
 │   ├── settings.rs                              tools.cfg の設定：言語、ウィンドウサイズ、工具庫ファイル、計算に使う数値
 │   ├── sheet.rs                                 ステンシル用シート：厚さ、縮小、カーフ、比率
 │   ├── shot.rs                                  ウィンドウの画像モード（--shot）：画面なしで読み取り・検証される引数
 │   ├── store.rs                                 ロジックの一部
+│   ├── sync.rs                                  EH3D サーバー上の工具庫：送信のたびにプロジェクトのリビジョンを作る
 │   └── window.rs                                画面なしのウィンドウの状態：工具庫、フォーム、フィルター、計算機
 ├── tests/
 │   ├── crib.rs                                  ライブラリとコマンドラインのテスト
@@ -254,7 +229,10 @@ EH3D-TOOL-MANAGER/
 │   ├── profile.rs                               切削プロファイルのテスト（common-machining 機能）
 │   ├── sheets.rs                                シートのテスト：モデル、JSON、表、読み取り上限
 │   ├── cam_tables.rs                            他のプログラムが2つの表から読む列のテスト
-│   └── reqs.rs                                  要件一覧のテスト
+│   ├── reqs.rs                                  要件一覧のテスト
+│   ├── behaviour.rs                             各規則の境界でのライブラリのテスト：切削、摩耗、チェック、シート
+│   ├── more.rs                                  追加のテスト：種類、摩耗のしきい値、記録される使用量
+│   └── readme.rs                                README と run スクリプトが約束する内容を実行するテスト
 ├── examples/
 │   └── crib.json                                試すためのサンプル
 ├── docs/
@@ -263,7 +241,8 @@ EH3D-TOOL-MANAGER/
 │   ├── REQUIREMENTS.md                          要件の一覧：それぞれの状態、証拠、テスト
 │   ├── SCOPE.md                                 目的、行わないこと、決して判断しないこと
 │   ├── STATUS.md                                存在するもの、足りないもの、未決のこと
-│   └── structure.json                           構成図のデータ
+│   ├── structure.json                           構成図のデータ
+│   └── THIRD_PARTY_NOTICES                      サードパーティの通知：プログラムのビルドに使うクレートとそのライセンス
 ├── tools/                                       CI と README のチェック、図のツール
 ├── images/                                      バナーとアーキテクチャ・リポジトリ構成の図
 ├── .github/                                     CI とリリースのワークフロー、Issue と PR のテンプレート
@@ -317,6 +296,7 @@ README とテキストは、英語、スペイン語、フランス語、イタ�
 * [まだ対象外](docs/NOT_YET.md)： このバージョンに含めなかった良いアイデア。
 * [リポジトリ変更の規則](AGENTS.md)： リポジトリを変更する人のための規則。
 * [アーキテクチャと構成のデータ](docs/architecture.json)：2 枚の図を描くためのデータ。
+* [サードパーティの通知](docs/THIRD_PARTY_NOTICES)：プログラムのビルドに使うクレート、そのライセンスと著作権表示。
 
 ## 🤝 コントリビュートとコミュニティ
 

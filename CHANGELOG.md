@@ -8,6 +8,14 @@ All notable changes to this project are documented here.
 
 - The README now starts with the name and e-mail of the author.
 
+- The count of tests in the README files (all eight languages) is the one of the code, 316.
+
+- The Interfaces section of the README files lists the commands of the command line, as the help prints them; it held a second copy of the file tree.
+
+- The README files say that a table of needs with no row ends `check` with 1, not 2, and that nothing goes over the network unless the server mode is asked for.
+
+- The Repository Structure (text tree and picture) lists the server and sync modules, the third-party notices and every test file, and the README files link the third-party notices.
+
 ## [0.1.7] - The exit codes of the suite, and a dialog chooses the crib file and the CSV table
 
 - The third-party notices list every dependency of this version again.
