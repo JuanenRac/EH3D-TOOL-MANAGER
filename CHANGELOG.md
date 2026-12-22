@@ -10,6 +10,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The architecture picture names the language type where it comes from now:** the node of the window points at the re-export of the shared language kit in `src/lang.rs`, so that the check of the picture passes again.
+
 - **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.
 
 - **A clone of a sibling repository is tried again, three times, when the network fails:** the steps of the workflows that clone or fetch a sibling (or the tool of the third-party notices) wait a few seconds and try again before they fail, so that a runner that is slow to reach GitHub does not turn the run red.
