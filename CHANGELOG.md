@@ -10,6 +10,20 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- **The architecture picture names the language type where it comes from now:** the node of the window points at the re-export of the shared language kit in `src/lang.rs`, so that the check of the picture passes again.
+
+- **The workflows are checked by zizmor, as advice:** `.github/workflows/zizmor.yml` calls the shared reusable workflow, pinned by its full commit; only a finding of high severity fails the run, and everything from low severity up is listed in the summary of the run.
+
+- **A clone of a sibling repository is tried again, three times, when the network fails:** the steps of the workflows that clone or fetch a sibling (or the tool of the third-party notices) wait a few seconds and try again before they fail, so that a runner that is slow to reach GitHub does not turn the run red.
+
+- **The Rust job says when the tests leave folders in the temporary folder:** a last step on Linux counts the folders named `eh3d*` or `p3dp_cli_*` that remain and writes a warning; it never fails the job.
+
+- **A `release-checked` profile:** the release build with the checks of overflow on (`cargo test --profile release-checked`), so that an integer that overflows is a panic and not a wrap; the profile of the shipped release is unchanged.
+
+- **`build-test.sh` and `build-test.bat`:** a build that is checked and not kept (`cargo build --release --locked` and `cargo test --no-run --locked`); they never change the version, the manifest or the CHANGELOG.
+
+- **The shared checkers carry the e-mail of the author in their header** (`tools/status_lights.py` and `tools/universal_readme_check.py`), as the other tools do; the body of both is unchanged.
+
 - The builds of the checks and of the release binaries take the sibling EH3D-COMMON at the commit of its version 0.4.9 (the commit is fixed, as before), the first one that has the shared `eh3d-i18n` kit that the window now uses.
 
 - The eight languages of the window (the list, the codes, the names, the reading of the language of the system and the filling of the places of a sentence) come from the shared `eh3d-i18n` kit of EH3D-COMMON instead of a copy of them in `src/lang.rs`; the sentences and their eight texts stay in this repository, and the tests of the order of the languages and of the places still run over them.

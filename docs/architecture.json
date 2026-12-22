@@ -84,7 +84,7 @@
       "code": [
         "src/window.rs::pub struct Window",
         "src/settings.rs::pub struct Settings",
-        "src/lang.rs::pub enum Lang",
+        "src/lang.rs::pub use eh3d_i18n::{fill, Lang}",
         "src/gui.rs::pub fn run"
       ]
     },
