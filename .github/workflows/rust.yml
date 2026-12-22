@@ -55,6 +55,8 @@ jobs:
         run: cargo clippy --all-targets --features gui -- -D warnings
       - name: Tests
         run: cargo test --all-targets
+      - name: Tests of the cutting profile (feature common-machining)
+        run: cargo test --all-targets --features common-machining
 
       - name: Every dependency is in the third-party notices
         if: runner.os == 'Linux'

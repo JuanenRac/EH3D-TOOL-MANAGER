@@ -4,9 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- Releases carry a `SHA256SUMS` file with the SHA-256 of every file; the README files say so.
+- CI also runs the tests of `--features common-machining`.
+
 ### Fixed
 
-- The documentation matches the code and the releases: `cargo test` runs 312 tests, the window is built by the release workflow and has not been looked at on a screen, and a download is listed in `eh3d-release.json` and signed.
+- The documentation matches the code and the releases: there are 316 tests (four of them only with `--features common-machining`), the window is built by the release workflow and has not been looked at on a screen, and a download is listed in `eh3d-release.json` and signed.
 
 ## [0.1.8] - Threat model and architecture picture
 
