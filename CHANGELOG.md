@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The documentation matches the code and the releases: `cargo test` runs 312 tests, the window is built by the release workflow and has not been looked at on a screen, and a download is listed in `eh3d-release.json` and signed.
+
 ## [0.1.8] - Threat model and architecture picture
 
 ### Added
