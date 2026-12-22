@@ -53,3 +53,8 @@ lto = true
 # the icon and the version information of the Windows executable (build.rs; nothing on other systems)
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1.34"
+
+# the release build with the checks of overflow on: `cargo test --profile release-checked` (an integer that overflows is a panic, not a wrap)
+[profile.release-checked]
+inherits = "release"
+overflow-checks = true
