@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The builds of the checks and of the release binaries take the sibling EH3D-COMMON at the commit of its version 0.4.9 (the commit is fixed, as before), the first one that has the shared `eh3d-i18n` kit that the window now uses.
+
 - The eight languages of the window (the list, the codes, the names, the reading of the language of the system and the filling of the places of a sentence) come from the shared `eh3d-i18n` kit of EH3D-COMMON instead of a copy of them in `src/lang.rs`; the sentences and their eight texts stay in this repository, and the tests of the order of the languages and of the places still run over them.
 
 - The README now starts with the name and e-mail of the author.

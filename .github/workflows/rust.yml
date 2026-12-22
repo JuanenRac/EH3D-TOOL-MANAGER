@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
       - name: Check out the sibling EH3D-COMMON (a path dependency)
         shell: bash
-        run: git init -q ../EH3D-COMMON && git -C ../EH3D-COMMON fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git fffe3fe6c97d06c474b1095e63343e3282cc4a11 && git -C ../EH3D-COMMON checkout -q FETCH_HEAD # v0.2.5
+        run: git init -q ../EH3D-COMMON && git -C ../EH3D-COMMON fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git 71b6763804bef62c8e156c9a5a86e8894a994204 && git -C ../EH3D-COMMON checkout -q FETCH_HEAD # v0.4.9
       - name: Rust toolchain
         shell: bash
         run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --component rustfmt,clippy
