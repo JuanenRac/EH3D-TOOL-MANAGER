@@ -524,6 +524,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "eh3d-i18n"
+version = "0.0.1"
+
+[[package]]
 name = "eh3d-materials"
 version = "0.0.1"
 dependencies = [
@@ -546,6 +550,7 @@ name = "eh3d-tool-manager"
 version = "0.1.7"
 dependencies = [
  "eframe",
+ "eh3d-i18n",
  "eh3d-materials",
  "eh3d-serverclient",
  "png 0.17.16",

@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- The eight languages of the window (the list, the codes, the names, the reading of the language of the system and the filling of the places of a sentence) come from the shared `eh3d-i18n` kit of EH3D-COMMON instead of a copy of them in `src/lang.rs`; the sentences and their eight texts stay in this repository, and the tests of the order of the languages and of the places still run over them.
+
 - The README now starts with the name and e-mail of the author.
 
 - The count of tests in the README files (all eight languages) is the one of the code, 316.

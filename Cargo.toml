@@ -30,6 +30,8 @@ gui = ["dep:eframe", "dep:png"]
 common-machining = ["dep:eh3d-materials"]
 
 [dependencies]
+# the eight languages (EH3D-COMMON, built next to this repository)
+eh3d-i18n = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/i18n" }
 eh3d-serverclient = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/serverclient" }
 serde_json = "1"
 

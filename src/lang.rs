@@ -7,90 +7,7 @@
 //! Every sentence is one entry of the list below with its eight texts in that order, so a sentence cannot be added without all of them (the compiler counts them) and the
 //! list of all sentences is made from the same entries (the tests walk it).
 
-/// The languages of the window, in the order the texts of every sentence follow.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lang {
-    En,
-    Es,
-    De,
-    Fr,
-    It,
-    Ja,
-    Zh,
-    Pt,
-}
-
-impl Lang {
-    pub const ALL: [Lang; 8] = [
-        Lang::En,
-        Lang::Es,
-        Lang::De,
-        Lang::Fr,
-        Lang::It,
-        Lang::Ja,
-        Lang::Zh,
-        Lang::Pt,
-    ];
-
-    /// The two letters of the language (`en`, `es`, `de`, `fr`, `it`, `ja`, `zh`, `pt`).
-    pub fn code(self) -> &'static str {
-        match self {
-            Lang::En => "en",
-            Lang::Es => "es",
-            Lang::De => "de",
-            Lang::Fr => "fr",
-            Lang::It => "it",
-            Lang::Ja => "ja",
-            Lang::Zh => "zh",
-            Lang::Pt => "pt",
-        }
-    }
-
-    /// The name of the language in the language itself.
-    pub fn name(self) -> &'static str {
-        match self {
-            Lang::En => "English",
-            Lang::Es => "Español",
-            Lang::De => "Deutsch",
-            Lang::Fr => "Français",
-            Lang::It => "Italiano",
-            Lang::Ja => "日本語",
-            Lang::Zh => "中文",
-            Lang::Pt => "Português",
-        }
-    }
-
-    /// The language of a code such as `es`, `es_ES.UTF-8` or `pt-PT`.
-    pub fn from_code(code: &str) -> Option<Lang> {
-        let two: String = code
-            .chars()
-            .take(2)
-            .collect::<String>()
-            .to_ascii_lowercase();
-        Lang::ALL.into_iter().find(|l| l.code() == two)
-    }
-
-    /// The language of the person from the variables of the system; English when it is none of the eight.
-    pub fn from_env() -> Lang {
-        for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
-            if let Ok(v) = std::env::var(var) {
-                if !v.is_empty() {
-                    return Lang::from_code(&v).unwrap_or(Lang::En);
-                }
-            }
-        }
-        Lang::En
-    }
-}
-
-/// Puts the values in the places `{0}`, `{1}`... of a text.
-pub fn fill(template: &str, values: &[&str]) -> String {
-    let mut out = template.to_string();
-    for (k, v) in values.iter().enumerate() {
-        out = out.replace(&format!("{{{k}}}"), v);
-    }
-    out
-}
+pub use eh3d_i18n::{fill, Lang};
 
 /// Makes the list of sentences, the list of all of them and the texts from one table.
 macro_rules! messages {
@@ -245,7 +162,7 @@ messages! {
 impl Msg {
     /// The text in a language.
     pub fn tr(self, lang: Lang) -> &'static str {
-        self.words()[lang as usize]
+        self.words()[lang.index()]
     }
 }
 
@@ -300,7 +217,7 @@ mod tests {
     #[test]
     fn the_order_of_the_languages_matches_the_lists() {
         for (k, l) in Lang::ALL.into_iter().enumerate() {
-            assert_eq!(l as usize, k);
+            assert_eq!(l.index(), k);
         }
         assert_eq!(Msg::Save.tr(Lang::Es), "Guardar");
         assert_eq!(Msg::Open.tr(Lang::De), "Öffnen");
