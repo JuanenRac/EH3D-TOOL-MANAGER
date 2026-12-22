@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A threat model** (`docs/THREAT_MODEL.md`, linked from the README files in the eight languages and listed in the Repository Structure): what the program protects (the integrity of the crib that the CAM programs and spreadsheets read), what it does not trust, the entry points (the crib and the tables with their limits, the values of a tool and a sheet, the calculator, the CSV and spreadsheets, writing and the previous copy, two writers, the window, the crib on the server and the check of a job), the controls that stand and what stays open, among it that the numbers are starting points that were not checked on a machine.
+
 ### Changed
 
 - The builds of the checks and of the release binaries take the sibling EH3D-COMMON at the commit of its version 0.4.9 (the commit is fixed, as before), the first one that has the shared `eh3d-i18n` kit that the window now uses.
