@@ -210,6 +210,19 @@
           }
         },
         {
+          "name": "server.rs",
+          "desc": {
+            "en": "the server mode: the result of the program kept on the EH3D server as an artifact",
+            "es": "el modo servidor: el resultado del programa guardado en el servidor EH3D como artefacto",
+            "de": "der Servermodus: das Ergebnis des Programms wird als Artefakt auf dem EH3D-Server abgelegt",
+            "fr": "le mode serveur : le résultat du programme conservé sur le serveur EH3D comme artefact",
+            "it": "la modalità server: il risultato del programma conservato sul server EH3D come artefatto",
+            "ja": "サーバーモード：プログラムの結果を成果物として EH3D サーバーに保存する",
+            "zh": "服务器模式：把程序的结果作为产物保存到 EH3D 服务器",
+            "pt": "o modo servidor: o resultado do programa guardado no servidor EH3D como artefacto"
+          }
+        },
+        {
           "name": "settings.rs",
           "desc": {
             "en": "the settings of tools.cfg: language, window size, crib file and the numbers of the calculation",
@@ -259,6 +272,19 @@
             "ja": "ロジックの一部",
             "zh": "逻辑的一部分",
             "pt": "uma parte da lógica"
+          }
+        },
+        {
+          "name": "sync.rs",
+          "desc": {
+            "en": "the tool crib on the EH3D server: one revision of the project for each push",
+            "es": "el almacén de herramientas en el servidor EH3D: una revisión del proyecto por cada envío",
+            "de": "das Werkzeugmagazin auf dem EH3D-Server: eine Revision des Projekts pro Übertragung",
+            "fr": "le magasin d'outils sur le serveur EH3D : une révision du projet à chaque envoi",
+            "it": "il magazzino utensili sul server EH3D: una revisione del progetto a ogni invio",
+            "ja": "EH3D サーバー上の工具庫：送信のたびにプロジェクトのリビジョンを作る",
+            "zh": "EH3D 服务器上的刀库：每次推送生成项目的一个修订",
+            "pt": "o armazém de ferramentas no servidor EH3D: uma revisão do projeto por cada envio"
           }
         },
         {
@@ -423,6 +449,45 @@
             "zh": "需求登记表的测试",
             "pt": "testes do registo de requisitos"
           }
+        },
+        {
+          "name": "behaviour.rs",
+          "desc": {
+            "en": "tests of the library at the exact edge of each rule: the cut, the wear, the check and the sheets",
+            "es": "pruebas de la biblioteca en el borde exacto de cada regla: el corte, el desgaste, la comprobación y las láminas",
+            "de": "Tests der Bibliothek an der genauen Grenze jeder Regel: Schnitt, Verschleiß, Prüfung und Bleche",
+            "fr": "tests de la bibliothèque au bord exact de chaque règle : la coupe, l'usure, le contrôle et les feuilles",
+            "it": "test della libreria al limite esatto di ogni regola: il taglio, l'usura, il controllo e i fogli",
+            "ja": "各規則の境界でのライブラリのテスト：切削、摩耗、チェック、シート",
+            "zh": "库在每条规则边界处的测试：切削、磨损、检查和薄板",
+            "pt": "testes da biblioteca no limite exato de cada regra: o corte, o desgaste, a verificação e as folhas"
+          }
+        },
+        {
+          "name": "more.rs",
+          "desc": {
+            "en": "more tests: the kinds, the wear thresholds and the use that is recorded",
+            "es": "más pruebas: los tipos, los umbrales de desgaste y el uso registrado",
+            "de": "weitere Tests: die Arten, die Verschleißschwellen und der erfasste Einsatz",
+            "fr": "autres tests : les types, les seuils d'usure et l'usage enregistré",
+            "it": "altri test: i tipi, le soglie di usura e l'uso registrato",
+            "ja": "追加のテスト：種類、摩耗のしきい値、記録される使用量",
+            "zh": "更多测试：类型、磨损阈值和记录的使用量",
+            "pt": "mais testes: os tipos, os limiares de desgaste e o uso registado"
+          }
+        },
+        {
+          "name": "readme.rs",
+          "desc": {
+            "en": "tests that run what the README and the run scripts promise",
+            "es": "pruebas que ejecutan lo que prometen el README y los scripts run",
+            "de": "Tests, die ausführen, was das README und die run-Skripte versprechen",
+            "fr": "tests qui exécutent ce que promettent le README et les scripts run",
+            "it": "test che eseguono ciò che promettono il README e gli script run",
+            "ja": "README と run スクリプトが約束する内容を実行するテスト",
+            "zh": "运行 README 和 run 脚本所承诺内容的测试",
+            "pt": "testes que executam o que o README e os scripts run prometem"
+          }
         }
       ]
     },
@@ -527,6 +592,19 @@
             "ja": "構成図のデータ",
             "zh": "结构图数据",
             "pt": "dados da imagem de Estrutura"
+          }
+        },
+        {
+          "name": "THIRD_PARTY_NOTICES",
+          "desc": {
+            "en": "the third-party notices: the crates the program is built with and their licences",
+            "es": "los avisos de terceros: las bibliotecas con las que se compila el programa y sus licencias",
+            "de": "die Hinweise zu Drittanbietern: die Crates, mit denen das Programm gebaut wird, und ihre Lizenzen",
+            "fr": "les mentions des tiers : les crates avec lesquelles le programme est construit et leurs licences",
+            "it": "gli avvisi di terze parti: i crate con cui è costruito il programma e le loro licenze",
+            "ja": "サードパーティの通知：プログラムのビルドに使うクレートとそのライセンス",
+            "zh": "第三方声明：构建程序所用的 crate 及其许可证",
+            "pt": "os avisos de terceiros: os crates com que o programa é compilado e as suas licenças"
           }
         }
       ]
