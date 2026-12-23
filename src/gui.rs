@@ -424,6 +424,9 @@ impl App {
             text_field(ui, Msg::FMaxHours.tr(lang), &mut d.max_hours);
             ui.end_row();
             text_field(ui, Msg::FMaxHoles.tr(lang), &mut d.max_holes);
+            text_field(ui, Msg::FMaxMeters.tr(lang), &mut d.max_meters);
+            ui.end_row();
+            text_field(ui, Msg::FWarnPercent.tr(lang), &mut d.warn_percent);
             ui.end_row();
         });
         let apply_text = if editing {

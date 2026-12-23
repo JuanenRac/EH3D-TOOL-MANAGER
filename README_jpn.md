@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-tools`）で、コンピューター上で実行される 316 件のテストがあります：工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。ウィンドウ（`eh3d-tools-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、画面での確認はしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-tools`）で、コンピューター上で実行される 332 件のテストがあります：工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。ウィンドウ（`eh3d-tools-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、画面での確認はしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.1.8` |
 | 成熟度 | 足場 |
-| テスト | 316 |
+| テスト | 332 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | 工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-tools` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 316 件のテストが通ります（`cargo test` + `cargo test --features common-machining`）。通常ケース、境界ケース、破損入力に加え、数値でない報告、存在しない工具、失敗する保存、途中で切れた工具庫ファイルを含む模擬シフトとその復旧を含みます。 |
+| テスト | 🟡 | 332 件のテストが通ります（`cargo test` + `cargo test --features common-machining`）。通常ケース、境界ケース、破損入力に加え、数値でない報告、存在しない工具、失敗する保存、途中で切れた工具庫ファイルを含む模擬シフトとその復旧を含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-tools-gui`）：コマンドラインと同じ検証で工具を追加・変更・削除できる表、フィルターと検索、ライブラリのエラーを返す CSV の読み込みと書き出し、計算式と条件を示す送り・回転数の計算機。ロジックはテスト済みですが、まだ画面での確認はしていません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -106,6 +106,7 @@ EH3D-TOOL-MANAGER は EH3D Fabrication Suite のプログラムの一つです�
 * **ひとつ前の控えを戻す：** `eh3d-tools restore FILE.json` は、バックアップが読めることを確かめたうえで、ファイルを `FILE.json.bak`（直近の保存が残した控え）に置き換え、置き換えたファイルは `FILE.json.damaged` として残し、そのバックアップの後に保存した内容は含まれないと警告します。ウィンドウにも同じことをする「バックアップを復元」ボタンがあります。自動で復元されることはありません。
 * **一覧、工具1本の全項目、交換、削除、合計：** `eh3d-tools list FILE.json [--kind 種類] [--worn] [--sort id|name|wear]` は、ある種類だけ、または摩耗した工具だけを、番号順、名前順、または摩耗の大きい順で表示します（該当がなければ `no tool matches` と表示）。`show FILE.json ID` は工具のすべての値と各上限までの残りを表示します。`replace FILE.json ID` は摩耗した工具の場所に新しい工具を置きます（カウンターはゼロに戻り、ほかは変わらず、直前のファイルは `.bak` として残ります）。`remove FILE.json ID` は工具を取り除きます（その番号は再び使われません）。`stats FILE.json` は種類ごとに工具数、時間、メートル、穴数、交換が必要な工具数を合計します。いずれもライブラリの関数です（`Crib::select`、`Tool::remaining`、`Crib::replace_tool`、`Crib::summary`）。
 * **ステンシル用シート、保管庫のチェック、切削プロファイル：** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` は工具と並べてシートを保存します（材料、厚さ、各開口を片側ごとにどれだけ小さくするか、ビームのカーフ、開口の最小アスペクト比と最小面積比。0 は制限なし）。`list-sheets`、`remove-sheet`、`export-sheets-csv`、`import-sheets-csv` で扱います。工具の表は列を変えず、シートを含まないので、これを読むプログラムは従来どおり読めます。シートには専用の表があり、その `kind` は常に `sheet` です。シートを持つ保管庫はフォーマット 2 で書かれ、フォーマット 1 しか知らないプログラムはシートを失わせる代わりに拒否します。`check FILE.json [--needs TABLE.csv]` は、ジョブが必要とする各工具（名前と直径）と各シート（名前と厚さ）が、`name,kind,size_mm` の列を持つ表として書かれ、保管庫にあること、そして保管庫自体が矛盾していないことを確認し、合格しなければ終了コード 1 で終わります（合格しない場合、またはファイルを読めない場合）。依頼内容の誤りは 2 で終わります。`tools.cfg` の `max_csv_rows` と `check_tolerance_mm` が表とサイズを制限し、誤った行は番号で示されます。`profile FILE.json ID MATERIAL_ID` は、`--features common-machining` でビルドした場合に、EH3D-COMMON の加工データベースから材料ごとの工具の出発点を読み、数値が機械で試されていないことを最初に伝えます。 行のない必要品の表は合格になりません。`check` は `CHECK=INCONCLUSIVE` を表示して 1 で終了します。`tools.cfg` の `inconclusive_exit_zero = yes` で 0 終了になりますが、出力にはその旨が表示されます。
+* **他のプログラムの表と工具寿命：** `export-tools` と `import-tools` は LinuxCNC の工具テーブル（`linuxcnc`）、Excellon ドリルファイルの工具一覧（`excellon`）、`phoenix-cnc-tools.txt`（`phoenix`）を読み書きします。読み込みは工具を追加するだけで置き換えず、ファイルにない値は仮定値として記録し、検証済みにはしません。`catalog-export` と `catalog-import` は、最初は空のスイート共通カタログ（EH3D-COMMON の `eh3d-tools`）と工具をやり取りします。工具には時間・穴数・距離の上限と固有の警告値（上限の 50〜99 %、既定 90）を `add` または `limits` で設定でき、`replace --note` はカウンターの値を残します。除外された行の理由と `help exchange`、`help life` は8言語です。テストのみで確認しており、LinuxCNC やボール盤に表を読み込ませたことはありません。
 * **工具の 2D プロファイル**（`src/outline.rs`）：切削端の半分の輪郭を、先端から上へ、工具のキー `profile_2d`（`[radius_mm, z_mm]` の組のリスト）で保管庫に保持し、これを知らないプログラムもそのまま保ちます。`default_for` は工具の種類が持つとされる形（先端 118 度のドリル、平らなエンドミル、角度を持つ V ビット）を返し、工具に合わないプロファイル、下がるもの、64 点を超えるものは拒否されます。これは種類の形であり、工具の測定値ではありません。
 
 ## 🔒 セキュリティと安全
@@ -124,16 +125,22 @@ EH3D-TOOL-MANAGER は EH3D Fabrication Suite のプログラムの一つです�
 
 ```text
 eh3d-tools init FILE.json
-eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N]
+eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N] [--max-meters M] [--warn PERCENT]
 eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]
 eh3d-tools show FILE.json ID
 eh3d-tools use FILE.json ID [--hours H] [--meters M] [--holes N]
-eh3d-tools replace FILE.json ID
+eh3d-tools replace FILE.json ID [--note TEXT]
 eh3d-tools remove FILE.json ID
 eh3d-tools wear FILE.json
 eh3d-tools stats FILE.json
 eh3d-tools export-csv FILE.json
 eh3d-tools import-csv FILE.json TABLE.csv
+eh3d-tools limits FILE.json ID [--max-hours H] [--max-meters M] [--max-holes N] [--warn PERCENT]
+eh3d-tools export-tools FILE.json FORMAT [--units mm|in] [--out NEWFILE]
+eh3d-tools import-tools FILE.json FORMAT TABLE [--kind KIND] [--angle DEG] [--units mm|in]
+eh3d-tools catalog-export FILE.json CATALOG.json
+eh3d-tools catalog-import FILE.json CATALOG.json
+eh3d-tools help exchange|life
 eh3d-tools add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]
 eh3d-tools list-sheets FILE.json
 eh3d-tools remove-sheet FILE.json ID
@@ -175,7 +182,7 @@ cargo run --release --features gui --bin eh3d-tools-gui -- --shot screen.png --o
 
 ## 🧪 テスト
 
-テストは 316 件あります（`cargo test` + `cargo test --features common-machining`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
+テストは 332 件あります（`cargo test` + `cargo test --features common-machining`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -202,6 +209,7 @@ EH3D-TOOL-MANAGER/
 │   ├── check.rs                                 チェック：ジョブに必要な工具とシートが保管庫にあるか
 │   ├── cli_args.rs                              コマンドライン引数（厳密に解釈）
 │   ├── csv.rs                                   ロジックの一部
+│   ├── exchange.rs                              他のプログラムの表とスイート共通カタログ
 │   ├── files.rs                                 サイズ上限付きの読み込みと一時ファイル経由の書き込み
 │   ├── gui.rs                                   ウィンドウ（egui、gui 機能）：状態を描き、操作を伝える
 │   ├── gui_main.rs                              独立したウィンドウ用プログラム（Windows ではコンソールなし）
@@ -229,6 +237,8 @@ EH3D-TOOL-MANAGER/
 │   ├── profile.rs                               切削プロファイルのテスト（common-machining 機能）
 │   ├── sheets.rs                                シートのテスト：モデル、JSON、表、読み取り上限
 │   ├── cam_tables.rs                            他のプログラムが2つの表から読む列のテスト
+│   ├── exchange.rs                              他のプログラムの表と共通カタログのテスト
+│   ├── life.rs                                  上限、警告、交換記録のテスト
 │   ├── reqs.rs                                  要件一覧のテスト
 │   ├── behaviour.rs                             各規則の境界でのライブラリのテスト：切削、摩耗、チェック、シート
 │   ├── more.rs                                  追加のテスト：種類、摩耗のしきい値、記録される使用量

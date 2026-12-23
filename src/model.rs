@@ -45,6 +45,23 @@ impl Kind {
 
 pub const MAX_DIAMETER_MM: f64 = 50.0;
 pub const MAX_NAME: usize = 80;
+/// The share of a limit, in percent, from which a tool is said to be worn soon, when the tool says no other.
+pub const DEFAULT_WARN_PERCENT: u32 = 90;
+/// The lowest and highest share a tool may ask to be warned at.
+pub const MIN_WARN_PERCENT: u32 = 50;
+pub const MAX_WARN_PERCENT: u32 = 99;
+/// The most replacements a tool keeps; the oldest leaves when one more comes (the count of all of them stays).
+pub const MAX_REPLACEMENTS: usize = 50;
+
+/// What the counters of a tool said when a new one took its place.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Replacement {
+    pub hours: f64,
+    pub meters: f64,
+    pub holes: u64,
+    /// What the person wrote about it (broken, blunt...); may be empty.
+    pub note: String,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tool {
@@ -65,6 +82,13 @@ pub struct Tool {
     /// The wear limits; 0 means no limit of that kind.
     pub max_hours: f64,
     pub max_holes: u64,
+    pub max_meters: f64,
+    /// The share of a limit, in percent, from which the tool is said to be worn soon; 0 is `DEFAULT_WARN_PERCENT`.
+    pub warn_percent: u32,
+    /// The last replacements, the oldest first (see `MAX_REPLACEMENTS`).
+    pub replacements: Vec<Replacement>,
+    /// How many times the tool was replaced in all.
+    pub replaced_count: u64,
     /// The keys of the file that this program does not know (written by another tool or by a later version of the same schema): kept and written back as they were.
     pub extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -86,6 +110,10 @@ impl Tool {
             holes: 0,
             max_hours: 0.0,
             max_holes: 0,
+            max_meters: 0.0,
+            warn_percent: 0,
+            replacements: Vec::new(),
+            replaced_count: 0,
             extra: serde_json::Map::new(),
         }
     }
@@ -138,7 +166,37 @@ impl Tool {
         }
         not_negative("hours", self.hours)?;
         not_negative("meters", self.meters)?;
-        not_negative("max_hours", self.max_hours)
+        not_negative("max_hours", self.max_hours)?;
+        not_negative("max_meters", self.max_meters)?;
+        if self.warn_percent != 0
+            && !(MIN_WARN_PERCENT..=MAX_WARN_PERCENT).contains(&self.warn_percent)
+        {
+            return Err(format!(
+                "wear_warn_percent is {}: it must be from {MIN_WARN_PERCENT} to {MAX_WARN_PERCENT}, or 0 for {DEFAULT_WARN_PERCENT}",
+                self.warn_percent
+            ));
+        }
+        if self.replacements.len() > MAX_REPLACEMENTS {
+            return Err(format!(
+                "replacements: it must be at most {MAX_REPLACEMENTS} records"
+            ));
+        }
+        for r in &self.replacements {
+            not_negative("hours of a replacement", r.hours)?;
+            not_negative("meters of a replacement", r.meters)?;
+            check_note(&r.note)?;
+        }
+        Ok(())
+    }
+
+    /// The share of a limit from which the tool is worn soon, from 0 to 1.
+    pub fn warn_fraction(&self) -> f64 {
+        let percent = if self.warn_percent == 0 {
+            DEFAULT_WARN_PERCENT
+        } else {
+            self.warn_percent
+        };
+        f64::from(percent) / 100.0
     }
 
     /// What is left before each limit that is set (`None` for a limit that is not set); a limit that was passed leaves nothing, never a negative number.
@@ -153,7 +211,16 @@ impl Tool {
         } else {
             None
         };
-        Remaining { hours, holes }
+        let meters = if self.max_meters > 0.0 {
+            Some((self.max_meters - self.meters).max(0.0))
+        } else {
+            None
+        };
+        Remaining {
+            hours,
+            holes,
+            meters,
+        }
     }
 
     /// How worn the tool is: the largest of the fractions of its limits that are set.
@@ -165,9 +232,12 @@ impl Tool {
         if self.max_holes > 0 {
             fraction = fraction.max(self.holes as f64 / self.max_holes as f64);
         }
+        if self.max_meters > 0.0 {
+            fraction = fraction.max(self.meters / self.max_meters);
+        }
         if fraction >= 1.0 {
             Wear::Replace
-        } else if fraction >= 0.9 {
+        } else if fraction >= self.warn_fraction() {
             Wear::Soon(fraction)
         } else {
             Wear::Good(fraction)
@@ -182,6 +252,8 @@ pub struct Remaining {
     pub hours: Option<f64>,
     /// Holes before the limit of holes; `None` when the tool has no such limit.
     pub holes: Option<u64>,
+    /// Metres before the limit of metres; `None` when the tool has no such limit.
+    pub meters: Option<f64>,
 }
 
 /// The order of a list of tools (see `Crib::select`).
@@ -396,16 +468,52 @@ impl Crib {
     /// Puts a new tool in the place of the one that is worn: the counters go back to zero and everything else (the number, the name, the limits and the keys the program
     /// does not know) stays. It gives back what the counters said before.
     pub fn replace_tool(&mut self, id: u32) -> Result<(f64, f64, u64), String> {
+        self.replace_tool_noted(id, "")
+    }
+
+    /// `replace_tool` with a note of why. The replacement is kept in the tool when it had been used or there is a note.
+    pub fn replace_tool_noted(&mut self, id: u32, note: &str) -> Result<(f64, f64, u64), String> {
+        let note = note.trim();
+        check_note(note)?;
         let tool = self
             .tools
             .iter_mut()
             .find(|t| t.id == id)
             .ok_or_else(|| format!("there is no tool {id}"))?;
         let before = (tool.hours, tool.meters, tool.holes);
+        if tool.hours > 0.0 || tool.meters > 0.0 || tool.holes > 0 || !note.is_empty() {
+            if tool.replacements.len() >= MAX_REPLACEMENTS {
+                tool.replacements.remove(0);
+            }
+            tool.replacements.push(Replacement {
+                hours: tool.hours,
+                meters: tool.meters,
+                holes: tool.holes,
+                note: note.to_string(),
+            });
+            tool.replaced_count = tool.replaced_count.saturating_add(1);
+        }
         tool.hours = 0.0;
         tool.meters = 0.0;
         tool.holes = 0;
         Ok(before)
+    }
+
+    /// Keeps, for every tool that has the same number and name in `before`, what a table of tools has no column for: the limit of metres, the warning, the replacements and
+    /// the keys this program does not know.
+    pub fn keep_what_a_table_does_not_hold(&mut self, before: &Crib) {
+        for tool in &mut self.tools {
+            if let Some(old) = before
+                .get(tool.id)
+                .filter(|old| old.name.eq_ignore_ascii_case(&tool.name))
+            {
+                tool.max_meters = old.max_meters;
+                tool.warn_percent = old.warn_percent;
+                tool.replacements.clone_from(&old.replacements);
+                tool.replaced_count = old.replaced_count;
+                tool.extra.clone_from(&old.extra);
+            }
+        }
     }
 
     /// The tools that a list shows: only the kind and the worn ones when asked, in the order asked (ties go by number, so the order never changes between two runs).
@@ -470,6 +578,15 @@ impl Crib {
         });
         v
     }
+}
+
+fn check_note(note: &str) -> Result<(), String> {
+    if note.chars().count() > MAX_NAME || note.chars().any(|c| c.is_control()) {
+        return Err(format!(
+            "note: it must be at most {MAX_NAME} characters and no control character"
+        ));
+    }
+    Ok(())
 }
 
 fn rank(w: &Wear) -> f64 {

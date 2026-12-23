@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-tools`) with 316 tests that run on a computer: keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material. A window (`eh3d-tools-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
+**Honesty check - what actually runs today:** a Rust library and a command line program (`eh3d-tools`) with 332 tests that run on a computer: keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material. A window (`eh3d-tools-gui`, built with the `gui` feature) is written and its logic is tested, but it has not been looked at on a screen; nothing has been tried on a machine and nothing has been checked against a collection of real files.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.8` |
 | Maturity | Scaffolding |
-| Tests | 316 |
+| Tests | 332 |
 | Stack | Rust |
 | On real hardware | Not tried: nothing here has run on a machine |
 
@@ -53,7 +53,7 @@ Each line is one part of this repository and the light says how far it is today.
 |---|---|---|
 | Core | 🟡 | keeps the tools with their geometry and wear, stores them as JSON or CSV and works out starting feeds and speeds by material; tested on a computer with normal and damaged input, not with a collection of real files. |
 | Command line | 🟡 | `eh3d-tools` runs the same functions as the library and prints the result; every error comes back as a message and a non-zero exit code. |
-| Tests | 🟡 | 316 tests pass (`cargo test` + `cargo test --features common-machining`), with normal cases, edge cases and damaged input, and a simulated shift of jobs (reports that are not numbers, tools that are gone, saves that fail, a crib file cut in the middle) with its recovery. |
+| Tests | 🟡 | 332 tests pass (`cargo test` + `cargo test --features common-machining`), with normal cases, edge cases and damaged input, and a simulated shift of jobs (reports that are not numbers, tools that are gone, saves that fail, a crib file cut in the middle) with its recovery. |
 | Security | 🟡 | Plain safe Rust (`forbid(unsafe_code)`): nothing panics on the files it is given and a bad value is an error with its reason; no independent review. |
 | Window | 🟠 | Written (egui, `--features gui`, program `eh3d-tools-gui`): a table of the tools that are added, changed and removed with the checks of the command line, filters and search, CSV import and export with the errors of the library, and a calculator of feeds and speeds that shows its formulas and conditions; its logic is tested, but it has not been looked at on a screen yet. |
 | Real hardware | 🔴 | Not tried: nothing here has been run on a machine. |
@@ -106,6 +106,7 @@ How the parts of this repository fit together: who uses it, what it holds and wh
 * **Putting the previous crib back:** `eh3d-tools restore FILE.json` replaces the file by `FILE.json.bak` (the crib that the last save kept) after checking that the backup reads, keeps the file it replaces as `FILE.json.damaged` and warns that whatever was saved after the backup is not in it; the window has a "Restore backup" button for the same. Nothing is ever restored by itself.
 * **Listing, one tool in full, replacing, removing and the sums:** `eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]` shows only a kind or only the worn tools, by number, by name or the most worn first (and says `no tool matches` when nothing does); `show FILE.json ID` prints every value of a tool and what is left before each limit; `replace FILE.json ID` puts a new tool in the place of a worn one (the counters go back to zero, the rest stays, and the previous crib is kept as `.bak`); `remove FILE.json ID` takes a tool out (its number is not given again); `stats FILE.json` adds up the tools, hours, metres, holes and tools to replace by kind. Each one is a function of the library (`Crib::select`, `Tool::remaining`, `Crib::replace_tool`, `Crib::summary`).
 * **Sheets of stencil material, a check of the crib and a cutting profile:** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` keeps a sheet beside the tools (its material, its thickness, how much each aperture is made smaller on each side, the kerf of the beam, and the least aspect ratio and area ratio of an aperture, 0 for no limit); `list-sheets`, `remove-sheet`, `export-sheets-csv` and `import-sheets-csv` handle them. The table of the tools keeps its columns and holds no sheet, so a program that reads it reads it as before; the sheets have a table of their own whose `kind` is always `sheet`, and a crib that has sheets is written as format 2, which a program that only knows format 1 refuses instead of dropping the sheets. `check FILE.json [--needs TABLE.csv]` checks that every tool (by name and diameter) and every sheet (by name and thickness) that a job needs, written as a table with the columns `name,kind,size_mm`, is in the crib and that the crib agrees with itself, and ends with the exit code 1 when it is not passed or a file cannot be read, and with 2 for a mistake in what was asked. `max_csv_rows` and `check_tolerance_mm` of `tools.cfg` bound the tables and the sizes, and a row that is wrong is named by its number. `profile FILE.json ID MATERIAL_ID`, in a build with `--features common-machining`, reads the starting point of a tool in a material from the machining database of EH3D-COMMON and says first that the figures were not tried on a machine. A table of needs with no row cannot pass: `check` prints `CHECK=INCONCLUSIVE` and ends with 1; `inconclusive_exit_zero = yes` in `tools.cfg` ends it with 0, and the output still says it.
+* **Tables of other programs and the life of a tool:** `export-tools` and `import-tools` write and read the tool table of LinuxCNC (`linuxcnc`), the tool list of an Excellon drill file (`excellon`) and `phoenix-cnc-tools.txt` (`phoenix`); an import adds tools and never replaces one, what the file does not say is listed as assumed and nothing is marked verified. `catalog-export` and `catalog-import` share tools with the common catalog of the suite (`eh3d-tools` of EH3D-COMMON), which starts empty. A tool can have a limit of hours, holes and metres and its own warning (50 to 99 % of a limit, 90 by default), set with `add` or `limits`, and `replace --note` keeps what the counters said. The reasons for a line that is left out and `help exchange` and `help life` are in the eight languages. Checked with tests only: no table was loaded in LinuxCNC or in a drill machine.
 * **The 2D profile of a tool** (`src/outline.rs`): the half outline of the cutting end, from the tip upward, is kept in the crib under the key `profile_2d` of the tool (a list of `[radius_mm, z_mm]` pairs) and a program that does not know it keeps it as it was. `default_for` gives the shape that a kind of tool is said to have (a drill with the point of 118 degrees, a flat end mill, a V-bit with its angle); a profile that does not fit the tool, that goes down or that has more than 64 points is refused. It is the shape of the kind and not a measure of the tool.
 
 ## 🔒 Security & Safety
@@ -124,16 +125,22 @@ The library is `eh3d_tool_manager` (`use eh3d_tool_manager::...`); the command l
 
 ```text
 eh3d-tools init FILE.json
-eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N]
+eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N] [--max-meters M] [--warn PERCENT]
 eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]
 eh3d-tools show FILE.json ID
 eh3d-tools use FILE.json ID [--hours H] [--meters M] [--holes N]
-eh3d-tools replace FILE.json ID
+eh3d-tools replace FILE.json ID [--note TEXT]
 eh3d-tools remove FILE.json ID
 eh3d-tools wear FILE.json
 eh3d-tools stats FILE.json
 eh3d-tools export-csv FILE.json
 eh3d-tools import-csv FILE.json TABLE.csv
+eh3d-tools limits FILE.json ID [--max-hours H] [--max-meters M] [--max-holes N] [--warn PERCENT]
+eh3d-tools export-tools FILE.json FORMAT [--units mm|in] [--out NEWFILE]
+eh3d-tools import-tools FILE.json FORMAT TABLE [--kind KIND] [--angle DEG] [--units mm|in]
+eh3d-tools catalog-export FILE.json CATALOG.json
+eh3d-tools catalog-import FILE.json CATALOG.json
+eh3d-tools help exchange|life
 eh3d-tools add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]
 eh3d-tools list-sheets FILE.json
 eh3d-tools remove-sheet FILE.json ID
@@ -175,7 +182,7 @@ To take a picture of the window without opening it by hand, run it with `--shot 
 
 ## 🧪 Testing
 
-The suite has 316 tests (`cargo test` + `cargo test --features common-machining`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
+The suite has 332 tests (`cargo test` + `cargo test --features common-machining`, run on Windows and Linux in the CI). They check the normal cases, the edge cases and damaged input: empty files, garbage and cut files never panic. The CI also runs `cargo fmt --check`, `cargo clippy` (also with `--features gui`) with warnings as errors and `python -I tools/ci_validate.py`.
 
 ## 🏗️ Build & Release
 
@@ -202,6 +209,7 @@ EH3D-TOOL-MANAGER/
 │   ├── check.rs                                 the check: the tools and sheets a job needs are in the crib
 │   ├── cli_args.rs                              the arguments of the command line, read strictly
 │   ├── csv.rs                                   a part of the logic
+│   ├── exchange.rs                              the tables of other programs and the common catalog of the suite
 │   ├── files.rs                                 files read with a size limit, written through a temporary file
 │   ├── gui.rs                                   the window (egui, with the gui feature): draws the state and passes on what the person does
 │   ├── gui_main.rs                              the window as a program of its own, without a console on Windows
@@ -229,6 +237,8 @@ EH3D-TOOL-MANAGER/
 │   ├── profile.rs                               tests of the cutting profile (feature common-machining)
 │   ├── sheets.rs                                tests of the sheets: model, JSON, table and read limits
 │   ├── cam_tables.rs                            tests of the columns that other programs read from the two tables
+│   ├── exchange.rs                              tests of the tables of other programs and of the common catalog
+│   ├── life.rs                                  tests of the limits, the warning and the replacements
 │   ├── reqs.rs                                  tests of the register of requirements
 │   ├── behaviour.rs                             tests of the library at the exact edge of each rule: the cut, the wear, the check and the sheets
 │   ├── more.rs                                  more tests: the kinds, the wear thresholds and the use that is recorded

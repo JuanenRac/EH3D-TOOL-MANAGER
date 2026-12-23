@@ -8,7 +8,7 @@
 //! byte for byte as before.
 
 use crate::files;
-use crate::model::{Crib, Kind, Tool};
+use crate::model::{Crib, Kind, Replacement, Tool, MAX_REPLACEMENTS};
 use crate::settings::DEFAULT_MAX_FILE_MIB;
 use crate::sheet::Sheet;
 use serde_json::{json, Value};
@@ -36,7 +36,7 @@ const SHEET_KEYS: [&str; 9] = [
 ];
 
 /// The keys of a tool that this program reads and writes; any other key of a tool is kept in `Tool::extra`.
-const KNOWN_KEYS: [&str; 14] = [
+const KNOWN_KEYS: [&str; 18] = [
     "id",
     "name",
     "kind",
@@ -51,6 +51,10 @@ const KNOWN_KEYS: [&str; 14] = [
     "holes",
     "max_hours",
     "max_holes",
+    "max_meters",
+    "wear_warn_percent",
+    "replacements",
+    "replaced_count",
 ];
 
 pub fn to_json(crib: &Crib) -> String {
@@ -62,6 +66,24 @@ pub fn to_json(crib: &Crib) -> String {
                    "tip_angle_deg": t.tip_angle_deg, "shank_mm": t.shank_mm, "material": t.material, "hours": t.hours, "meters": t.meters,
                    "holes": t.holes, "max_hours": t.max_hours, "max_holes": t.max_holes});
             if let Some(object) = item.as_object_mut() {
+                // written only when set, so that a crib that does not use them is as before
+                if t.max_meters > 0.0 {
+                    object.insert("max_meters".into(), json!(t.max_meters));
+                }
+                if t.warn_percent != 0 {
+                    object.insert("wear_warn_percent".into(), json!(t.warn_percent));
+                }
+                if !t.replacements.is_empty() {
+                    let list: Vec<Value> = t
+                        .replacements
+                        .iter()
+                        .map(|r| json!({"hours": r.hours, "meters": r.meters, "holes": r.holes, "note": r.note}))
+                        .collect();
+                    object.insert("replacements".into(), Value::Array(list));
+                }
+                if t.replaced_count > 0 {
+                    object.insert("replaced_count".into(), json!(t.replaced_count));
+                }
                 for (key, value) in &t.extra {
                     object.entry(key.clone()).or_insert_with(|| value.clone());
                 }
@@ -143,6 +165,36 @@ fn number(v: &Value, key: &str, default: f64) -> Result<f64, String> {
     }
 }
 
+/// The replacements a tool keeps; a list that is too long or a record that is not one is refused.
+fn replacements(item: &Value) -> Result<Vec<Replacement>, String> {
+    let list = match item.get("replacements") {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(v) => v.as_array().ok_or("replacements is not a list")?,
+    };
+    if list.len() > MAX_REPLACEMENTS {
+        return Err(format!(
+            "replacements: more than the {MAX_REPLACEMENTS} allowed"
+        ));
+    }
+    list.iter()
+        .map(|r| {
+            if !r.is_object() {
+                return Err("replacements: a record is not an object".to_string());
+            }
+            Ok(Replacement {
+                hours: number(r, "hours", 0.0)?,
+                meters: number(r, "meters", 0.0)?,
+                holes: whole(r, "holes", 0)?,
+                note: r
+                    .get("note")
+                    .and_then(|n| n.as_str())
+                    .unwrap_or("")
+                    .to_string(),
+            })
+        })
+        .collect()
+}
+
 /// Reads a whole, non-negative counter; a missing or null field is the default,
 /// anything else that is not a whole number is refused naming the field.
 fn whole(item: &Value, key: &str, default: u64) -> Result<u64, String> {
@@ -217,6 +269,13 @@ pub fn from_json(text: &str) -> Result<Crib, String> {
         t.holes = whole(item, "holes", 0).map_err(fail)?;
         t.max_hours = number(item, "max_hours", 0.0).map_err(fail)?;
         t.max_holes = whole(item, "max_holes", 0).map_err(fail)?;
+        t.max_meters = number(item, "max_meters", 0.0).map_err(fail)?;
+        t.warn_percent = u32::try_from(whole(item, "wear_warn_percent", 0).map_err(fail)?)
+            .map_err(|_| fail("wear_warn_percent is too large".into()))?;
+        t.replacements = replacements(item).map_err(fail)?;
+        t.replaced_count = whole(item, "replaced_count", 0)
+            .map_err(fail)?
+            .max(t.replacements.len() as u64);
         if let Some(object) = item.as_object() {
             t.extra = object
                 .iter()

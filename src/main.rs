@@ -11,11 +11,11 @@ mod cli_args;
 
 use eh3d_tool_manager::calc::{feeds_speeds_traced_at, v_bit_width_mm, Material};
 use eh3d_tool_manager::check;
-use eh3d_tool_manager::lang::{Lang, Msg};
+use eh3d_tool_manager::lang::{fill, Lang, Msg};
 use eh3d_tool_manager::model::{Crib, Kind, Selection, Sort, Tool, Wear};
 use eh3d_tool_manager::settings::{data_dir, Settings};
 use eh3d_tool_manager::sheet::Sheet;
-use eh3d_tool_manager::{csv, files, server, store, sync};
+use eh3d_tool_manager::{csv, exchange, files, server, store, sync};
 use std::env;
 use std::path::Path;
 use std::process::ExitCode;
@@ -24,16 +24,22 @@ use std::time::Duration;
 const HELP: &str = "eh3d-tools: the tool crib of the EH3D Fabrication Suite
 
   eh3d-tools init FILE.json
-  eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N]
+  eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N] [--max-meters M] [--warn PERCENT]
+  eh3d-tools limits FILE.json ID [--max-hours H] [--max-meters M] [--max-holes N] [--warn PERCENT]   the limits of a tool (0 is none) and the percent of a limit it warns at (50 to 99; 0 is 90)
   eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]
   eh3d-tools show FILE.json ID              every value of a tool and what is left before its limits
   eh3d-tools use FILE.json ID [--hours H] [--meters M] [--holes N]
-  eh3d-tools replace FILE.json ID           a new tool in the place of a worn one: the counters go back to zero
+  eh3d-tools replace FILE.json ID [--note TEXT]   a new tool in the place of a worn one: the counters go back to zero and what they said is kept (show lists it)
   eh3d-tools remove FILE.json ID            take a tool out of the crib (its number is never given again)
   eh3d-tools wear FILE.json                 the tools that are worn or about to be
   eh3d-tools stats FILE.json                what the tools add up to, by kind
   eh3d-tools export-csv FILE.json
   eh3d-tools import-csv FILE.json TABLE.csv            the tools of the table replace the tools; the sheets of the crib stay
+  eh3d-tools export-tools FILE.json FORMAT [--units mm|in] [--out NEWFILE]   the tools as a linuxcnc tool table, an excellon tool list (drills) or phoenix-cnc-tools.txt (phoenix)
+  eh3d-tools import-tools FILE.json FORMAT TABLE [--kind KIND] [--angle DEG] [--units mm|in]   add the tools of such a file (none is replaced; linuxcnc and phoenix need --kind)
+  eh3d-tools catalog-export FILE.json CATALOG.json   add the tools of the crib to a common catalog of the suite (made when it is not there)
+  eh3d-tools catalog-import FILE.json CATALOG.json   add the tools of a common catalog to the crib
+  eh3d-tools help exchange|life               these commands explained in the language of tools.cfg or of the system
   eh3d-tools add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]
                                             a sheet of stencil material: the reduction of each aperture on each side, the kerf of the beam (0 takes it from a laser tool) and the least ratios (0 is no limit)
   eh3d-tools list-sheets FILE.json
@@ -98,12 +104,35 @@ fn detail(t: &Tool) -> String {
         Some(h) => format!("{} ({h} left)", t.max_holes),
         None => "no limit".to_string(),
     };
+    let mut life = String::new();
+    if let Some(m) = left.meters {
+        life.push_str(&format!(
+            "\n  metre limit {} m ({m:.1} m left)",
+            t.max_meters
+        ));
+    }
+    if t.warn_percent != 0 {
+        life.push_str(&format!("\n  warns at    {} %", t.warn_percent));
+    }
+    if t.replaced_count > 0 {
+        life.push_str(&format!("\n  replaced    {} times", t.replaced_count));
+        for r in &t.replacements {
+            life.push_str(&format!(
+                "\n    after {:.1} h, {:.1} m, {} holes{}{}",
+                r.hours,
+                r.meters,
+                r.holes,
+                if r.note.is_empty() { "" } else { ": " },
+                r.note
+            ));
+        }
+    }
     let angle = t
         .tip_angle_deg
         .map(|a| format!("  tip angle   {a} degrees\n"))
         .unwrap_or_default();
     format!(
-        "tool {}: {}\n  kind        {}\n  diameter    {} mm\n  flutes      {}\n  length      {} mm\n{angle}  shank       {} mm\n  material    {}\n  used        {:.1} h, {:.1} m, {} holes\n  hour limit  {hours}\n  hole limit  {holes}\n  wear        {}",
+        "tool {}: {}\n  kind        {}\n  diameter    {} mm\n  flutes      {}\n  length      {} mm\n{angle}  shank       {} mm\n  material    {}\n  used        {:.1} h, {:.1} m, {} holes\n  hour limit  {hours}\n  hole limit  {holes}{life}\n  wear        {}",
         t.id,
         t.name,
         t.kind.key(),
@@ -209,7 +238,87 @@ fn link() -> Result<eh3d_serverclient::Settings, String> {
     Ok(settings)
 }
 
+/// The language of the messages: the one of `tools.cfg`, or else the one of the system.
+fn language() -> Result<Lang, String> {
+    Ok(Settings::load(&data_dir())?
+        .language
+        .unwrap_or_else(Lang::from_env))
+}
+
+/// A reason that stops a whole table: what the person has to add ends with the code 2.
+fn refused(file: &str, reason: &exchange::Reason, lang: Lang) -> String {
+    use exchange::Reason;
+    let usage = matches!(
+        reason,
+        Reason::NoUnits | Reason::NeedsKind | Reason::NeedsAngle
+    );
+    format!(
+        "{file}: {}{}",
+        reason.text(lang),
+        if usage { " (see help)" } else { "" }
+    )
+}
+
+/// Adds the tools of `parsed` to the crib of `file` (which keeps its previous copy) and says what was done.
+fn add_parsed(file: &str, parsed: exchange::Parsed, lang: Lang) -> Result<(), String> {
+    let target = Path::new(file);
+    let _held = editing_existing(target)?;
+    let mut crib = store::load_with_limit(target, max_mib()?)?;
+    let done = exchange::add_to(&mut crib, parsed);
+    for (line, reason) in &done.skipped {
+        eprintln!(
+            "{}",
+            fill(
+                Msg::ExLineSkipped.tr(lang),
+                &[line.to_string().as_str(), reason.text(lang).as_str()]
+            )
+        );
+    }
+    if !done.ids.is_empty() {
+        store::save(&crib, target)?;
+    }
+    for (was, is) in &done.renumbered {
+        println!(
+            "{}",
+            fill(
+                Msg::ExRenumbered.tr(lang),
+                &[was.to_string().as_str(), is.to_string().as_str()]
+            )
+        );
+    }
+    let count = fill(
+        Msg::ExImported.tr(lang),
+        &[
+            done.ids.len().to_string().as_str(),
+            done.skipped.len().to_string().as_str(),
+        ],
+    );
+    // nothing added because everything was there already is not a failure
+    let failed = done.ids.is_empty()
+        && !done
+            .skipped
+            .iter()
+            .all(|(_, r)| *r == exchange::Reason::SameTool);
+    if failed {
+        return Err(count);
+    }
+    println!("{count}");
+    if !done.ids.is_empty() {
+        println!("{}", Msg::ExAssumed.tr(lang));
+    }
+    Ok(())
+}
+
 fn run(mut args: Vec<String>) -> Result<(), String> {
+    if args.len() == 2 && args[0] == "help" {
+        let topic = match args[1].as_str() {
+            "exchange" => Msg::HelpExchange,
+            "life" => Msg::HelpLife,
+            other => return Err(format!("help {other}: unknown (exchange or life)")),
+        };
+        println!("{}", topic.tr(language()?));
+        return Ok(());
+    }
     if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
         println!("{HELP}");
         return Ok(());
@@ -354,6 +463,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let angle = flag(&mut args, "--angle")?;
             let max_hours = flag(&mut args, "--max-hours")?;
             let max_holes = whole_flag(&mut args, "--max-holes")?;
+            let max_meters = flag(&mut args, "--max-meters")?;
+            let warn = whole_flag(&mut args, "--warn")?;
             need(&args, 4, "a file, a name, a kind and a diameter")?;
             cli_args::finish(&args, 4)?;
             let file = Path::new(&args[0]);
@@ -369,6 +480,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             t.tip_angle_deg = angle;
             t.max_hours = max_hours.unwrap_or(0.0);
             t.max_holes = max_holes.unwrap_or(0);
+            t.max_meters = max_meters.unwrap_or(0.0);
+            t.warn_percent = u32::try_from(warn.unwrap_or(0)).unwrap_or(u32::MAX);
             let id = crib.add(t)?;
             store::save(&crib, file)?;
             println!("tool {id} added");
@@ -408,14 +521,46 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             println!("{}", detail(tool));
             Ok(())
         }
+        "limits" => {
+            let max_hours = flag(&mut args, "--max-hours")?;
+            let max_holes = whole_flag(&mut args, "--max-holes")?;
+            let max_meters = flag(&mut args, "--max-meters")?;
+            let warn = whole_flag(&mut args, "--warn")?;
+            need(&args, 2, "a file and a tool number")?;
+            cli_args::finish(&args, 2)?;
+            if max_hours.is_none() && max_holes.is_none() && max_meters.is_none() && warn.is_none()
+            {
+                return Err("limits needs --max-hours, --max-meters, --max-holes or --warn".into());
+            }
+            let file = Path::new(&args[0]);
+            let _held = editing_existing(file)?;
+            let mut crib = store::load_with_limit(file, max_mib()?)?;
+            let id = tool_number(&args[1])?;
+            let mut t = crib
+                .get(id)
+                .cloned()
+                .ok_or_else(|| format!("there is no tool {id}"))?;
+            t.max_hours = max_hours.unwrap_or(t.max_hours);
+            t.max_holes = max_holes.unwrap_or(t.max_holes);
+            t.max_meters = max_meters.unwrap_or(t.max_meters);
+            if let Some(w) = warn {
+                t.warn_percent = u32::try_from(w).unwrap_or(u32::MAX);
+            }
+            let wear = t.wear();
+            crib.update(t)?;
+            store::save(&crib, file)?;
+            println!("tool {id}: {}", describe(wear));
+            Ok(())
+        }
         "replace" => {
+            let note = cli_args::flag(&mut args, "--note")?.unwrap_or_default();
             need(&args, 2, "a file and a tool number")?;
             cli_args::finish(&args, 2)?;
             let file = Path::new(&args[0]);
             let _held = editing_existing(file)?;
             let mut crib = store::load_with_limit(file, max_mib()?)?;
             let id = tool_number(&args[1])?;
-            let (hours, meters, holes) = crib.replace_tool(id)?;
+            let (hours, meters, holes) = crib.replace_tool_noted(id, &note)?;
             store::save(&crib, file)?;
             println!(
                 "tool {id}: counters back to zero (they said {hours:.1} h, {meters:.1} m, {holes} holes)"
@@ -519,6 +664,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let target = Path::new(&args[0]);
             let _held = editing(target)?;
             if let Ok(before) = store::load_with_limit(target, max_mib()?) {
+                crib.keep_what_a_table_does_not_hold(&before);
                 crib.sheets = before.sheets;
                 crib.next_sheet_id = before.next_sheet_id;
             }
@@ -528,6 +674,106 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             store::save(&crib, target)?;
             println!("{} tools written to {}", crib.tools.len(), args[0]);
             Ok(())
+        }
+        "export-tools" => {
+            let units = cli_args::flag(&mut args, "--units")?
+                .map(|u| exchange::Units::parse(&u))
+                .transpose()?
+                .unwrap_or(exchange::Units::Mm);
+            let out = cli_args::flag(&mut args, "--out")?;
+            need(&args, 2, "a file and a format")?;
+            cli_args::finish(&args, 2)?;
+            let format = exchange::Format::parse(&args[1])?;
+            if format == exchange::Format::Phoenix && units != exchange::Units::Mm {
+                return Err(
+                    "--units in is unknown to phoenix-cnc-tools.txt, which is in mm".into(),
+                );
+            }
+            let crib = store::load_with_limit(Path::new(&args[0]), max_mib()?)?;
+            let written = exchange::write(&crib, format, units);
+            let lang = language()?;
+            if written.left_out > 0 {
+                eprintln!(
+                    "{}",
+                    fill(
+                        Msg::ExExportLeftOut.tr(lang),
+                        &[written.left_out.to_string().as_str()]
+                    )
+                );
+            }
+            match out {
+                Some(out) => {
+                    let path = Path::new(&out);
+                    if path.exists() {
+                        return Err(format!("{out}: already exists; nothing was overwritten"));
+                    }
+                    files::write_atomic(path, written.text.as_bytes())?;
+                    println!("{} tools written to {out}", written.tools);
+                }
+                None => print!("{}", written.text),
+            }
+            Ok(())
+        }
+        "import-tools" => {
+            let options = exchange::Options {
+                kind: cli_args::flag(&mut args, "--kind")?
+                    .map(|k| Kind::parse(&k))
+                    .transpose()?,
+                angle_deg: flag(&mut args, "--angle")?,
+                units: cli_args::flag(&mut args, "--units")?
+                    .map(|u| exchange::Units::parse(&u))
+                    .transpose()?,
+            };
+            need(&args, 3, "a crib file, a format and a table")?;
+            cli_args::finish(&args, 3)?;
+            let format = exchange::Format::parse(&args[1])?;
+            let text = files::read_text_limited(Path::new(&args[2]), files::mib(max_mib()?))?;
+            let lang = language()?;
+            let parsed =
+                exchange::read(&text, format, &options).map_err(|r| refused(&args[2], &r, lang))?;
+            add_parsed(&args[0], parsed, lang)
+        }
+        "catalog-export" => {
+            need(&args, 2, "a crib file and a catalog file")?;
+            cli_args::finish(&args, 2)?;
+            let crib = store::load_with_limit(Path::new(&args[0]), max_mib()?)?;
+            let target = Path::new(&args[1]);
+            let _held = editing(target)?;
+            let mut catalog = if target.exists() {
+                let text = files::read_text_limited(target, exchange::MAX_CATALOG_BYTES)?;
+                exchange::parse_catalog(&text).map_err(|e| format!("{}: {e}", args[1]))?
+            } else {
+                exchange::empty_catalog()
+            };
+            let (report, skipped) = exchange::to_catalog(&crib, &mut catalog)?;
+            let lang = language()?;
+            for (id, reason) in &skipped {
+                eprintln!("tool {id}: {}", reason.text(lang));
+            }
+            if target.exists() {
+                let kept = format!("{}.bak", args[1]);
+                std::fs::copy(target, &kept).map_err(|e| format!("{kept}: {e}"))?;
+            }
+            files::write_atomic(target, catalog.to_json().as_bytes())?;
+            println!(
+                "{}",
+                fill(
+                    Msg::ExImported.tr(lang),
+                    &[
+                        report.added.to_string().as_str(),
+                        (report.duplicates + skipped.len()).to_string().as_str()
+                    ]
+                )
+            );
+            Ok(())
+        }
+        "catalog-import" => {
+            need(&args, 2, "a crib file and a catalog file")?;
+            cli_args::finish(&args, 2)?;
+            let text = files::read_text_limited(Path::new(&args[1]), exchange::MAX_CATALOG_BYTES)?;
+            let catalog =
+                exchange::parse_catalog(&text).map_err(|e| format!("{}: {e}", args[1]))?;
+            add_parsed(&args[0], exchange::from_catalog(&catalog), language()?)
         }
         "add-sheet" => {
             let reduction = flag(&mut args, "--reduction")?;

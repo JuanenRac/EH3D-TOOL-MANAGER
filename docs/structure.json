@@ -95,6 +95,19 @@
           }
         },
         {
+          "name": "exchange.rs",
+          "desc": {
+            "en": "the tables of other programs and the common catalog of the suite",
+            "es": "las tablas de otros programas y el catálogo común de la suite",
+            "de": "die Tabellen anderer Programme und der gemeinsame Katalog der Suite",
+            "fr": "les tables d'autres programmes et le catalogue commun de la suite",
+            "it": "le tabelle di altri programmi e il catalogo comune della suite",
+            "ja": "他のプログラムの表とスイート共通カタログ",
+            "zh": "其他程序的表和套件的公共目录",
+            "pt": "as tabelas de outros programas e o catálogo comum da suite"
+          }
+        },
+        {
           "name": "files.rs",
           "desc": {
             "en": "files read with a size limit, written through a temporary file",
@@ -437,6 +450,32 @@
             "ja": "他のプログラムが2つの表から読む列のテスト",
             "zh": "其他程序从两张表读取的列的测试",
             "pt": "testes das colunas que outros programas leem das duas tabelas"
+          }
+        },
+        {
+          "name": "exchange.rs",
+          "desc": {
+            "en": "tests of the tables of other programs and of the common catalog",
+            "es": "pruebas de las tablas de otros programas y del catálogo común",
+            "de": "Tests der Tabellen anderer Programme und des gemeinsamen Katalogs",
+            "fr": "tests des tables d'autres programmes et du catalogue commun",
+            "it": "test delle tabelle di altri programmi e del catalogo comune",
+            "ja": "他のプログラムの表と共通カタログのテスト",
+            "zh": "其他程序的表和公共目录的测试",
+            "pt": "testes das tabelas de outros programas e do catálogo comum"
+          }
+        },
+        {
+          "name": "life.rs",
+          "desc": {
+            "en": "tests of the limits, the warning and the replacements",
+            "es": "pruebas de los límites, el aviso y las sustituciones",
+            "de": "Tests der Limits, der Warnung und der Wechsel",
+            "fr": "tests des limites, de l'avertissement et des remplacements",
+            "it": "test dei limiti, dell'avviso e delle sostituzioni",
+            "ja": "上限、警告、交換記録のテスト",
+            "zh": "上限、提醒和更换记录的测试",
+            "pt": "testes dos limites, do aviso e das substituições"
           }
         },
         {

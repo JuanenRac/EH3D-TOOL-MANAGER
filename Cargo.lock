@@ -553,9 +553,20 @@ dependencies = [
  "eh3d-i18n",
  "eh3d-materials",
  "eh3d-serverclient",
+ "eh3d-tools",
  "png 0.17.16",
  "serde_json",
  "winresource",
+]
+
+[[package]]
+name = "eh3d-tools"
+version = "0.0.1"
+dependencies = [
+ "eh3d-i18n",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

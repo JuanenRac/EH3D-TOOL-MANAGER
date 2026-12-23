@@ -2,11 +2,11 @@
 
 ## Current state
 
-EH3D-TOOL-MANAGER is a working program on a computer: a library (`eh3d_tool_manager`), a command line (`eh3d-tools`) and a window (`eh3d-tools-gui`, built with `--features gui`). It keeps a crib of every kind of tool and of the sheets of stencil material, counts wear, calculates feeds and speeds and the width of the cut of a V-bit, checks that the tools and sheets a job needs are in the crib, and keeps the crib as a project on the server. With the feature `common-machining` it also reads the cutting profile of a tool in a material from the machining database of `EH3D-COMMON`; its figures were not tried on a machine. A seeded simulation of shifts of work runs the counters and the saves, including saves that fail. The suite of tests runs on Windows and Linux in the CI. The window has not been looked at on a screen and has no file dialog.
+EH3D-TOOL-MANAGER is a working program on a computer: a library (`eh3d_tool_manager`), a command line (`eh3d-tools`) and a window (`eh3d-tools-gui`, built with `--features gui`). It keeps a crib of every kind of tool and of the sheets of stencil material, counts wear and keeps the replacements, exchanges the tools with the tables of other programs and with the common catalog of the suite, calculates feeds and speeds and the width of the cut of a V-bit, checks that the tools and sheets a job needs are in the crib, and keeps the crib as a project on the server. With the feature `common-machining` it also reads the cutting profile of a tool in a material from the machining database of `EH3D-COMMON`; its figures were not tried on a machine. A seeded simulation of shifts of work runs the counters and the saves, including saves that fail. The suite of tests runs on Windows and Linux in the CI. The window has not been looked at on a screen and nobody has seen its file dialog.
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 42 requirements: 32 implemented, 8 prototype, 2 planned and 0 validated. By progress: 32 done, 8 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 46 requirements: 36 implemented, 8 prototype, 2 planned and 0 validated. By progress: 36 done, 8 partial, 0 pending and 2 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 

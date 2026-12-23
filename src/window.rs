@@ -118,6 +118,8 @@ pub struct Draft {
     pub holes: String,
     pub max_hours: String,
     pub max_holes: String,
+    pub max_meters: String,
+    pub warn_percent: String,
 }
 
 impl Default for Draft {
@@ -137,6 +139,8 @@ impl Default for Draft {
             holes: "0".into(),
             max_hours: "0".into(),
             max_holes: "0".into(),
+            max_meters: "0".into(),
+            warn_percent: "0".into(),
         }
     }
 }
@@ -159,6 +163,8 @@ impl Draft {
             holes: t.holes.to_string(),
             max_hours: t.max_hours.to_string(),
             max_holes: t.max_holes.to_string(),
+            max_meters: t.max_meters.to_string(),
+            warn_percent: t.warn_percent.to_string(),
         }
     }
 
@@ -180,6 +186,9 @@ impl Draft {
         t.holes = whole("holes", &self.holes, Some(0))?;
         t.max_hours = number("max_hours", &self.max_hours, Some(0.0))?;
         t.max_holes = whole("max_holes", &self.max_holes, Some(0))?;
+        t.max_meters = number("max_meters", &self.max_meters, Some(0.0))?;
+        t.warn_percent = u32::try_from(whole("wear_warn_percent", &self.warn_percent, Some(0))?)
+            .unwrap_or(u32::MAX);
         t.validate()?;
         Ok(t)
     }
@@ -870,6 +879,7 @@ impl Window {
         match csv::from_csv_limited(&text, self.settings.max_csv_rows) {
             Ok(mut crib) => {
                 crib.next_id = crib.next_id.max(self.crib.next_id);
+                crib.keep_what_a_table_does_not_hold(&self.crib);
                 // a table of tools has no sheets: the sheets of the crib stay as they are
                 crib.sheets = std::mem::take(&mut self.crib.sheets);
                 crib.next_sheet_id = self.crib.next_sheet_id;
@@ -912,7 +922,15 @@ impl Window {
     /// Adds the tool of the form to the crib, or changes the tool that the form is editing.
     pub fn apply_draft(&mut self) {
         let tool = match self.draft.to_tool() {
-            Ok(t) => t,
+            Ok(mut t) => {
+                // the form does not show the replacements nor the keys this program does not know: they stay with the tool
+                if let Some(old) = self.crib.get(t.id) {
+                    t.replacements.clone_from(&old.replacements);
+                    t.replaced_count = old.replaced_count;
+                    t.extra.clone_from(&old.extra);
+                }
+                t
+            }
             Err(e) => {
                 self.fail(e);
                 return;

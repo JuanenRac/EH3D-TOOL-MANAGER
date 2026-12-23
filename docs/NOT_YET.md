@@ -13,3 +13,6 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 | Sheets, the check and the cutting profile in the window | They are on the command line; the window shows tools only | the window has been looked at on a screen of each system |
 | A cutting profile for a laser or a nozzle | The machining database gives a laser point by its nominal power and the crib holds no power for a laser tool | the crib holds the power of a laser tool |
 | Putting the profile figures into the calculator | The figures of the database are starting points that nobody tried on a machine, like the typical values of the calculator | a person tries the figures of the database on a machine |
+| Replacements and the exchange of tables in the window | They are on the command line; the window only has the boxes of the limits | the window has been looked at on a screen of each system |
+| Offsets of the LinuxCNC table | They are measured on each machine and the crib does not hold them | the crib holds a measure of a tool on a machine |
+| Tool libraries of CAM programs with formats that are not publicly described | Nothing is taken from the code or the texts of others | a format has a public description |

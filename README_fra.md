@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-tools`) avec 316 tests exécutés sur un ordinateur : garde les outils avec leur géométrie et leur usure, les stocke en JSON ou CSV et calcule des avances et vitesses de départ par matériau. Une fenêtre (`eh3d-tools-gui`, compilée avec la fonctionnalité `gui`) est écrite et sa logique est testée, mais elle n'a pas été regardée sur un écran ; rien n'a été essayé sur une machine et rien n'a été vérifié sur une collection de fichiers réels.
+**Vérification d'honnêteté - ce qui fonctionne aujourd'hui :** une bibliothèque Rust et un programme en ligne de commande (`eh3d-tools`) avec 332 tests exécutés sur un ordinateur : garde les outils avec leur géométrie et leur usure, les stocke en JSON ou CSV et calcule des avances et vitesses de départ par matériau. Une fenêtre (`eh3d-tools-gui`, compilée avec la fonctionnalité `gui`) est écrite et sa logique est testée, mais elle n'a pas été regardée sur un écran ; rien n'a été essayé sur une machine et rien n'a été vérifié sur une collection de fichiers réels.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Version | `0.1.8` |
 | Maturité | Échafaudage |
-| Tests | 316 |
+| Tests | 332 |
 | Pile technique | Rust |
 | Sur du matériel réel | Non essayé : rien ici n'a fonctionné sur une machine |
 
@@ -53,7 +53,7 @@ Chaque ligne est une partie de ce dépôt et le feu dit où elle en est aujourd'
 |---|---|---|
 | Cœur | 🟡 | garde les outils avec leur géométrie et leur usure, les stocke en JSON ou CSV et calcule des avances et vitesses de départ par matériau ; testé sur un ordinateur avec des entrées normales et abîmées, pas avec une collection de fichiers réels. |
 | Ligne de commande | 🟡 | `eh3d-tools` exécute les mêmes fonctions que la bibliothèque et affiche le résultat ; chaque erreur revient sous forme de message et de code de sortie non nul. |
-| Tests | 🟡 | 316 tests passent (`cargo test` + `cargo test --features common-machining`), avec des cas normaux, des cas limites et des entrées abîmées, et un poste simulé de travaux (rapports qui ne sont pas des nombres, outils disparus, sauvegardes qui échouent, fichier du magasin coupé en plein milieu) avec sa reprise. |
+| Tests | 🟡 | 332 tests passent (`cargo test` + `cargo test --features common-machining`), avec des cas normaux, des cas limites et des entrées abîmées, et un poste simulé de travaux (rapports qui ne sont pas des nombres, outils disparus, sauvegardes qui échouent, fichier du magasin coupé en plein milieu) avec sa reprise. |
 | Sécurité | 🟡 | Rust sûr et simple (`forbid(unsafe_code)`) : rien ne panique sur les fichiers reçus et une mauvaise valeur est une erreur avec sa raison ; pas de revue indépendante. |
 | Fenêtre | 🟠 | Écrite (egui, `--features gui`, programme `eh3d-tools-gui`) : un tableau des outils que l'on ajoute, modifie et retire avec les vérifications de la ligne de commande, des filtres et une recherche, l'import et l'export CSV avec les erreurs de la bibliothèque et un calculateur d'avances et de vitesses qui montre ses formules et ses conditions ; sa logique est testée, mais elle n'a pas encore été regardée sur un écran. |
 | Matériel réel | 🔴 | Non essayé : rien ici n'a été exécuté sur une machine. |
@@ -106,6 +106,7 @@ Comment les parties de ce dépôt s'articulent : qui l'utilise, ce qu'il contien
 * **Remettre la fiche précédente :** `eh3d-tools restore FICHIER.json` remplace le fichier par `FICHIER.json.bak` (la fiche gardée par la dernière sauvegarde) après avoir vérifié que la copie se lit, garde le fichier remplacé sous `FICHIER.json.damaged` et avertit que ce qui a été enregistré après cette copie n'y figure pas ; la fenêtre a un bouton « Restaurer la copie » pour la même chose. Rien n'est jamais restauré tout seul.
 * **Lister, un outil en entier, remplacer, retirer et les sommes :** `eh3d-tools list FICHIER.json [--kind TYPE] [--worn] [--sort id|name|wear]` n'affiche qu'un type ou que les outils usés, par numéro, par nom ou les plus usés d'abord (et dit `no tool matches` quand aucun ne convient) ; `show FICHIER.json ID` affiche toutes les valeurs d'un outil et ce qui reste avant chaque limite ; `replace FICHIER.json ID` met un outil neuf à la place d'un outil usé (les compteurs repartent à zéro, le reste est conservé et l'outillage précédent est gardé en `.bak`) ; `remove FICHIER.json ID` retire un outil (son numéro n'est pas redonné) ; `stats FICHIER.json` additionne par type les outils, les heures, les mètres, les trous et les outils à remplacer. Chacune est une fonction de la bibliothèque (`Crib::select`, `Tool::remaining`, `Crib::replace_tool`, `Crib::summary`).
 * **Feuilles de pochoir, un contrôle du magasin et un profil de coupe :** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` garde une feuille à côté des outils (son matériau, son épaisseur, de combien chaque ouverture est réduite de chaque côté, le trait de coupe du faisceau, et le rapport d'aspect et le rapport de surface minimaux d'une ouverture, 0 pour aucune limite) ; `list-sheets`, `remove-sheet`, `export-sheets-csv` et `import-sheets-csv` les gèrent. La table des outils garde ses colonnes et ne contient aucune feuille, de sorte qu'un programme qui la lit la lit comme avant ; les feuilles ont une table à part dont le `kind` est toujours `sheet`, et un magasin qui a des feuilles est écrit au format 2, qu'un programme ne connaissant que le format 1 refuse au lieu de perdre les feuilles. `check FILE.json [--needs TABLE.csv]` vérifie que chaque outil (par nom et diamètre) et chaque feuille (par nom et épaisseur) dont un travail a besoin, écrit comme une table aux colonnes `name,kind,size_mm`, est dans le magasin et que le magasin est cohérent avec lui-même, et se termine par le code de sortie 1 s'il n'est pas réussi ou si un fichier est illisible, et par 2 pour une erreur dans ce qui était demandé. `max_csv_rows` et `check_tolerance_mm` de `tools.cfg` bornent les tables et les tailles, et une ligne fausse est désignée par son numéro. `profile FILE.json ID MATERIAL_ID`, dans une version compilée avec `--features common-machining`, lit le point de départ d'un outil dans un matériau depuis la base d'usinage d'EH3D-COMMON et dit d'abord que les valeurs n'ont pas été essayées sur une machine. Un tableau des besoins sans aucune ligne ne peut pas réussir : `check` écrit `CHECK=INCONCLUSIVE` et se termine par 1 ; `inconclusive_exit_zero = yes` dans `tools.cfg` le termine avec 0, et la sortie le dit toujours.
+* **Tables d'autres programmes et durée de vie d'un outil :** `export-tools` et `import-tools` écrivent et lisent la table d'outils de LinuxCNC (`linuxcnc`), la liste d'outils d'un fichier de perçage Excellon (`excellon`) et `phoenix-cnc-tools.txt` (`phoenix`) ; un import ajoute des outils et n'en remplace aucun, ce que le fichier ne dit pas est noté comme supposé et rien n'est marqué comme vérifié. `catalog-export` et `catalog-import` partagent des outils avec le catalogue commun de la suite (`eh3d-tools` d'EH3D-COMMON), vide au départ. Un outil peut avoir une limite d'heures, de trous et de mètres et son propre avertissement (50 à 99 % d'une limite, 90 par défaut), avec `add` ou `limits`, et `replace --note` conserve ce que disaient les compteurs. Les raisons d'une ligne écartée et `help exchange` et `help life` existent dans les huit langues. Vérifié par des tests seulement : aucune table n'a été chargée dans LinuxCNC ni dans une perceuse.
 * **Le profil 2D d'un outil** (`src/outline.rs`) : le demi-contour de l'extrémité de coupe, de la pointe vers le haut, est gardé dans le magasin sous la clé `profile_2d` de l'outil (une liste de paires `[radius_mm, z_mm]`) et un programme qui ne le connaît pas le conserve tel quel. `default_for` donne la forme que l'on prête à un type d'outil (un foret à pointe de 118 degrés, une fraise plate, une fraise en V avec son angle) ; un profil qui ne convient pas à l'outil, qui descend ou qui a plus de 64 points est refusé. C'est la forme du type et non une mesure de l'outil.
 
 ## 🔒 Sécurité et protection
@@ -124,16 +125,22 @@ La bibliothèque est `eh3d_tool_manager` (`use eh3d_tool_manager::...`) ; la lig
 
 ```text
 eh3d-tools init FILE.json
-eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N]
+eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N] [--max-meters M] [--warn PERCENT]
 eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]
 eh3d-tools show FILE.json ID
 eh3d-tools use FILE.json ID [--hours H] [--meters M] [--holes N]
-eh3d-tools replace FILE.json ID
+eh3d-tools replace FILE.json ID [--note TEXT]
 eh3d-tools remove FILE.json ID
 eh3d-tools wear FILE.json
 eh3d-tools stats FILE.json
 eh3d-tools export-csv FILE.json
 eh3d-tools import-csv FILE.json TABLE.csv
+eh3d-tools limits FILE.json ID [--max-hours H] [--max-meters M] [--max-holes N] [--warn PERCENT]
+eh3d-tools export-tools FILE.json FORMAT [--units mm|in] [--out NEWFILE]
+eh3d-tools import-tools FILE.json FORMAT TABLE [--kind KIND] [--angle DEG] [--units mm|in]
+eh3d-tools catalog-export FILE.json CATALOG.json
+eh3d-tools catalog-import FILE.json CATALOG.json
+eh3d-tools help exchange|life
 eh3d-tools add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]
 eh3d-tools list-sheets FILE.json
 eh3d-tools remove-sheet FILE.json ID
@@ -175,7 +182,7 @@ Pour prendre une capture de la fenêtre sans l'ouvrir à la main, lancez-la avec
 
 ## 🧪 Tests
 
-La suite compte 316 tests (`cargo test` + `cargo test --features common-machining`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` (aussi avec `--features gui`) avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
+La suite compte 332 tests (`cargo test` + `cargo test --features common-machining`, exécutés sous Windows et Linux dans le CI). Ils vérifient les cas normaux, les cas limites et les entrées abîmées : fichiers vides, bruit et fichiers coupés ne font jamais paniquer. Le CI exécute aussi `cargo fmt --check`, `cargo clippy` (aussi avec `--features gui`) avec les avertissements comme erreurs et `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilation et publication
 
@@ -202,6 +209,7 @@ EH3D-TOOL-MANAGER/
 │   ├── check.rs                                 le contrôle : les outils et feuilles d'un travail sont dans le magasin
 │   ├── cli_args.rs                              les arguments de la ligne de commande, lus strictement
 │   ├── csv.rs                                   une partie de la logique
+│   ├── exchange.rs                              les tables d'autres programmes et le catalogue commun de la suite
 │   ├── files.rs                                 fichiers lus avec limite de taille, écrits par un temporaire
 │   ├── gui.rs                                   la fenêtre (egui, avec la fonctionnalité gui) : dessine l'état et transmet ce que fait la personne
 │   ├── gui_main.rs                              la fenêtre comme programme à part, sans console sous Windows
@@ -229,6 +237,8 @@ EH3D-TOOL-MANAGER/
 │   ├── profile.rs                               tests du profil de coupe (feature common-machining)
 │   ├── sheets.rs                                tests des feuilles : modèle, JSON, table et limites de lecture
 │   ├── cam_tables.rs                            tests des colonnes que d'autres programmes lisent dans les deux tables
+│   ├── exchange.rs                              tests des tables d'autres programmes et du catalogue commun
+│   ├── life.rs                                  tests des limites, de l'avertissement et des remplacements
 │   ├── reqs.rs                                  tests du registre des exigences
 │   ├── behaviour.rs                             tests de la bibliothèque au bord exact de chaque règle : la coupe, l'usure, le contrôle et les feuilles
 │   ├── more.rs                                  autres tests : les types, les seuils d'usure et l'usage enregistré

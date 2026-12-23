@@ -13,6 +13,7 @@ pub mod browse;
 pub mod calc;
 pub mod check;
 pub mod csv;
+pub mod exchange;
 pub mod files;
 #[cfg(feature = "gui")]
 pub mod gui;

@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because the wear and the feeds and speeds have not been checked on a real machine.
 
-The register has 42 requirements: 32 implemented, 8 prototype, 2 planned and 0 validated. By progress: 32 done, 8 partial, 0 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 46 requirements: 36 implemented, 8 prototype, 2 planned and 0 validated. By progress: 36 done, 8 partial, 0 pending and 2 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -91,3 +91,12 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | ID | Requirement | State | Progress | Evidence | Test | Limits |
 |---|---|---|---|---|---|---|
 | TMGR-042 | A crib is changed by one program at a time, no change is lost and a program that dies leaves no lock behind. | implemented | done | host-test | `files::programs_that_add_to_one_crib_at_the_same_time_lose_no_tool` | The lock is the one of the system; on a shared folder it is only as good as the locks of that folder, and a program that does not ask for it is not held back. |
+
+## Tables of other programs and the life of a tool
+
+| ID | Requirement | State | Progress | Evidence | Test | Limits |
+|---|---|---|---|---|---|---|
+| TMGR-043 | The tools go out to the LinuxCNC, Excellon and milling tables and read back, and an import adds without replacing and names what it leaves out. | implemented | done | host-test | `exchange::what_is_written_reads_back_and_says_what_it_left_out` | Written from the public descriptions of the formats; no table was loaded in another program. |
+| TMGR-044 | The crib shares tools with the common catalog of the suite, which starts empty, and marks nothing verified. | implemented | done | host-test | `exchange::the_common_catalog_starts_empty_and_takes_no_figure_that_was_only_a_default` | - |
+| TMGR-045 | A tool wears by metres too and warns at the share of a limit it says. | implemented | done | host-test | `life::the_limit_of_metres_wears_a_tool_and_says_what_is_left` | The limits are what the person wrote; no machine reports the use. |
+| TMGR-046 | A replacement of a used tool is kept with its note, the last fifty of them. | implemented | done | host-test | `life::a_replacement_is_kept_with_its_note_and_the_list_has_an_end` | The window does not list or make replacements. |

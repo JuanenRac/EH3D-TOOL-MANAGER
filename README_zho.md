@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-tools`），有 316 个在电脑上运行的测试：管理刀具的几何尺寸和磨损，以 JSON 或 CSV 存储，并按材料计算起始进给和转速。窗口（`eh3d-tools-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-tools`），有 332 个在电脑上运行的测试：管理刀具的几何尺寸和磨损，以 JSON 或 CSV 存储，并按材料计算起始进给和转速。窗口（`eh3d-tools-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.1.8` |
 | 成熟度 | 脚手架 |
-| 测试 | 316 |
+| 测试 | 332 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 管理刀具的几何尺寸和磨损，以 JSON 或 CSV 存储，并按材料计算起始进给和转速；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-tools` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 316 个测试通过（`cargo test` + `cargo test --features common-machining`），包含正常情况、边界情况和损坏的输入，以及模拟的作业班次（非数字的报告、已不存在的刀具、失败的保存、中途被截断的刀库文件）及其恢复。 |
+| 测试 | 🟡 | 332 个测试通过（`cargo test` + `cargo test --features common-machining`），包含正常情况、边界情况和损坏的输入，以及模拟的作业班次（非数字的报告、已不存在的刀具、失败的保存、中途被截断的刀库文件）及其恢复。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-tools-gui`）：一个可用与命令行相同的检查添加、修改和移除刀具的表格、筛选和搜索、带库错误信息的 CSV 导入导出，以及显示公式和条件的进给与转速计算器；其逻辑已测试，但尚未在屏幕上看过。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
@@ -106,6 +106,7 @@ EH3D-TOOL-MANAGER 是 EH3D Fabrication Suite 的一个程序。它以库、命�
 * **恢复上一份备份：** `eh3d-tools restore FILE.json` 在确认备份可读之后，用 `FILE.json.bak`（上一次保存留下的备份）替换该文件，被替换的文件保留为 `FILE.json.damaged`，并警告在该备份之后保存的内容不在其中；窗口里有同样功能的“恢复备份”按钮。绝不会自动恢复。
 * **列表、单个刀具的完整信息、更换、移除和汇总：** `eh3d-tools list FILE.json [--kind 类型] [--worn] [--sort id|name|wear]` 只显示某一类型或只显示已磨损的刀具，可按编号、按名称或按磨损程度从高到低排序（没有匹配时显示 `no tool matches`）；`show FILE.json ID` 打印刀具的全部数值以及距各上限还剩多少；`replace FILE.json ID` 用新刀具替换已磨损的刀具（计数器归零，其余保持不变，之前的文件保存为 `.bak`）；`remove FILE.json ID` 取出一把刀具（其编号不会再次分配）；`stats FILE.json` 按类型汇总刀具数、小时、米数、孔数和需更换的刀具数。每一项都是库中的函数（`Crib::select`、`Tool::remaining`、`Crib::replace_tool`、`Crib::summary`）。
 * **模板薄板、刀库检查和切削档案：** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` 在刀具旁保存一块薄板（材料、厚度、每个开孔每侧缩小多少、光束的切缝，以及开孔的最小长宽比和最小面积比，0 表示不限）；`list-sheets`、`remove-sheet`、`export-sheets-csv` 和 `import-sheets-csv` 用于管理。刀具表保持原有的列且不含薄板，因此读取它的程序照旧读取；薄板有自己的表，其 `kind` 始终是 `sheet`，含薄板的刀库以格式 2 写出，只认识格式 1 的程序会拒绝它，而不是丢掉薄板。`check FILE.json [--needs TABLE.csv]` 检查作业所需的每把刀具（按名称和直径）和每块薄板（按名称和厚度）（以列为 `name,kind,size_mm` 的表写出）是否在刀库中，以及刀库自身是否一致；未通过时以退出码 1 结束（未通过或文件无法读取）；所问内容有误时以 2 结束。`tools.cfg` 的 `max_csv_rows` 和 `check_tolerance_mm` 限定表格和尺寸，错误的行以行号指出。`profile FILE.json ID MATERIAL_ID` 在使用 `--features common-machining` 构建时，从 EH3D-COMMON 的加工数据库读取某材料中刀具的起点，并首先说明这些数值未在机器上试过。 没有任何行的需求表不能算通过：`check` 输出 `CHECK=INCONCLUSIVE` 并以 1 结束；在 `tools.cfg` 中写 `inconclusive_exit_zero = yes` 可让它以 0 结束，输出仍会说明。
+* **其他程序的刀具表与刀具寿命：** `export-tools` 和 `import-tools` 读写 LinuxCNC 的刀具表（`linuxcnc`）、Excellon 钻孔文件的刀具清单（`excellon`）和 `phoenix-cnc-tools.txt`（`phoenix`）；导入只添加刀具、绝不替换，文件未给出的数值记为假定值，任何数据都不标记为已验证。`catalog-export` 和 `catalog-import` 与套件的公共目录（EH3D-COMMON 的 `eh3d-tools`，起初为空）交换刀具。每把刀具可设时间、孔数和米数上限以及自己的提醒值（上限的 50 到 99%，默认 90），用 `add` 或 `limits` 设置，`replace --note` 保留计数器的数值。被略过行的原因以及 `help exchange`、`help life` 提供八种语言。仅经测试验证：从未把任何表载入 LinuxCNC 或钻床。
 * **刀具的 2D 档案**（`src/outline.rs`）：切削端从刀尖向上的半边轮廓，以刀具的键 `profile_2d`（`[radius_mm, z_mm]` 对的列表）保存在刀库中，不认识它的程序会原样保留。`default_for` 给出某类刀具被认为具有的形状（118 度刀尖的钻头、平头铣刀、带角度的 V 形刀）；与刀具不符、向下走或超过 64 个点的档案会被拒绝。它是该类刀具的形状，而不是某把刀具的测量值。
 
 ## 🔒 安全与防护
@@ -124,16 +125,22 @@ EH3D-TOOL-MANAGER 是 EH3D Fabrication Suite 的一个程序。它以库、命�
 
 ```text
 eh3d-tools init FILE.json
-eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N]
+eh3d-tools add FILE.json NAME KIND DIAMETER_MM [--flutes N] [--angle DEG] [--max-hours H] [--max-holes N] [--max-meters M] [--warn PERCENT]
 eh3d-tools list FILE.json [--kind KIND] [--worn] [--sort id|name|wear]
 eh3d-tools show FILE.json ID
 eh3d-tools use FILE.json ID [--hours H] [--meters M] [--holes N]
-eh3d-tools replace FILE.json ID
+eh3d-tools replace FILE.json ID [--note TEXT]
 eh3d-tools remove FILE.json ID
 eh3d-tools wear FILE.json
 eh3d-tools stats FILE.json
 eh3d-tools export-csv FILE.json
 eh3d-tools import-csv FILE.json TABLE.csv
+eh3d-tools limits FILE.json ID [--max-hours H] [--max-meters M] [--max-holes N] [--warn PERCENT]
+eh3d-tools export-tools FILE.json FORMAT [--units mm|in] [--out NEWFILE]
+eh3d-tools import-tools FILE.json FORMAT TABLE [--kind KIND] [--angle DEG] [--units mm|in]
+eh3d-tools catalog-export FILE.json CATALOG.json
+eh3d-tools catalog-import FILE.json CATALOG.json
+eh3d-tools help exchange|life
 eh3d-tools add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]
 eh3d-tools list-sheets FILE.json
 eh3d-tools remove-sheet FILE.json ID
@@ -175,7 +182,7 @@ cargo run --release --features gui --bin eh3d-tools-gui -- --shot screen.png --o
 
 ## 🧪 测试
 
-测试套件有 316 个测试（`cargo test` + `cargo test --features common-machining`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
+测试套件有 332 个测试（`cargo test` + `cargo test --features common-machining`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -202,6 +209,7 @@ EH3D-TOOL-MANAGER/
 │   ├── check.rs                                 检查：作业所需的刀具和薄板是否在刀库中
 │   ├── cli_args.rs                              命令行参数（严格解析）
 │   ├── csv.rs                                   逻辑的一部分
+│   ├── exchange.rs                              其他程序的表和套件的公共目录
 │   ├── files.rs                                 带大小上限的读取和经临时文件的写入
 │   ├── gui.rs                                   窗口（egui，gui 特性）：绘制状态并传递用户的操作
 │   ├── gui_main.rs                              作为独立程序的窗口，在 Windows 上没有控制台
@@ -229,6 +237,8 @@ EH3D-TOOL-MANAGER/
 │   ├── profile.rs                               切削档案的测试（common-machining 特性）
 │   ├── sheets.rs                                薄板的测试：模型、JSON、表格和读取上限
 │   ├── cam_tables.rs                            其他程序从两张表读取的列的测试
+│   ├── exchange.rs                              其他程序的表和公共目录的测试
+│   ├── life.rs                                  上限、提醒和更换记录的测试
 │   ├── reqs.rs                                  需求登记表的测试
 │   ├── behaviour.rs                             库在每条规则边界处的测试：切削、磨损、检查和薄板
 │   ├── more.rs                                  更多测试：类型、磨损阈值和记录的使用量

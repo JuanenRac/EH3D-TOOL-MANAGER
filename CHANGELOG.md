@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Tool tables of other programs:** `export-tools` and `import-tools` write and read the tool table of LinuxCNC (from its public documentation, in mm or inches), the tool list in the header of an Excellon drill file and `phoenix-cnc-tools.txt` of the milling program. An import adds tools and never replaces one; a tool keeps the number of the file when this crib never gave it; a line that cannot be used is named with its reason in the eight languages; what the file does not give is listed in the key `assumed` of the tool and `verified` is false. `help exchange` explains the commands in the eight languages. Checked with tests only: no table was loaded in LinuxCNC or in a machine.
+- **The common catalog of tools:** `catalog-export` and `catalog-import` put the tools of the crib in a catalog of `eh3d-tools` of EH3D-COMMON and take them from one. The catalog starts empty, a figure that was only a default of this program is not given and nothing is marked verified. The workflows take EH3D-COMMON at the commit of its version 0.5.0.
+- **Life of a tool:** a limit of metres beside the hours and holes; a warning of its own for each tool (50 to 99 % of a limit, 90 when none is set); the command `limits` changes the limits of a tool; `replace --note` and every replacement of a used tool keep what the counters said (the last 50, and the count of all), which `show` lists; `help life` explains it in the eight languages. The window has the two new boxes, which nobody has looked at on a screen. A crib that uses none of this is written as before.
+
+### Fixed
+
+- Editing a tool in the window no longer drops its 2D profile and the other keys the form does not show.
+- Importing a CSV table keeps, for a tool with the same number and name, what the table has no column for.
+
+### Other
+
 - Releases carry a `SHA256SUMS` file with the SHA-256 of every file; the README files say so.
 - CI also runs the tests of `--features common-machining`.
 
