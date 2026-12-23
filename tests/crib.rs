@@ -912,9 +912,12 @@ fn a_replaced_tool_keeps_everything_but_its_counters_and_says_what_they_were() {
         hours: 0.0,
         meters: 0.0,
         holes: 0,
+        replacements: after.replacements.clone(),
+        replaced_count: 1,
         ..before
     };
-    assert_eq!(*after, kept, "only the counters change");
+    assert_eq!(*after, kept, "nothing else changes");
+    assert_eq!(after.replacements[0].hours, 9.5);
     assert_eq!(c.tools.len(), 4);
     assert_eq!(c.next_id, 5);
 }
