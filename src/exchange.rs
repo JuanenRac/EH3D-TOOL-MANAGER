@@ -79,7 +79,7 @@ impl Units {
         }
     }
 
-    fn from_mm(self, mm: f64) -> f64 {
+    fn of_mm(self, mm: f64) -> f64 {
         match self {
             Units::Mm => mm,
             Units::Inch => mm / MM_PER_INCH,
@@ -506,7 +506,7 @@ pub fn write(crib: &Crib, format: Format, units: Units) -> Written {
             continue;
         }
         tools += 1;
-        let diameter = short(units.from_mm(t.diameter_mm));
+        let diameter = short(units.of_mm(t.diameter_mm));
         match format {
             Format::LinuxCnc => text.push_str(&format!(
                 "T{} P{} D{diameter} ;{}\n",
