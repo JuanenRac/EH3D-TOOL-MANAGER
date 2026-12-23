@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.9] - Exchange of tool tables and tool life
+
 ### Added
 
 - **Tool tables of other programs:** `export-tools` and `import-tools` write and read the tool table of LinuxCNC (from its public documentation, in mm or inches), the tool list in the header of an Excellon drill file and `phoenix-cnc-tools.txt` of the milling program. An import adds tools and never replaces one; a tool keeps the number of the file when this crib never gave it; a line that cannot be used is named with its reason in the eight languages; what the file does not give is listed in the key `assumed` of the tool and `verified` is false. `help exchange` explains the commands in the eight languages. Checked with tests only: no table was loaded in LinuxCNC or in a machine.
