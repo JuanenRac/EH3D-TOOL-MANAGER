@@ -17,6 +17,30 @@ fn drill(name: &str) -> Tool {
 
 #[test]
 fn every_kind_has_its_own_key_that_reads_back_in_any_case_and_with_blanks() {
+    // a value of --sort that is none of the three is a wrong use, like a wrong --kind
+    let file = std::env::temp_dir().join(format!("eh3d-sort-{}.json", std::process::id()));
+    let _ = std::fs::remove_file(&file);
+    let tools = |args: &[&str]| {
+        std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-tools"))
+            .args(args)
+            .output()
+            .expect("the program runs")
+            .status
+            .code()
+    };
+    let path = file.to_str().expect("a path that is text");
+    assert_eq!(tools(&["init", path]), Some(0));
+    assert_eq!(tools(&["list", path, "--sort", "size"]), Some(2));
+    let _ = std::fs::remove_file(&file);
+    // the help of a command is asked for with --help or -h after it, and that is not a wrong use
+    for flag in ["--help", "-h"] {
+        let help = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-tools"))
+            .args(["list", flag])
+            .output()
+            .expect("the program runs");
+        assert_eq!(help.status.code(), Some(0), "list {flag}");
+        assert!(!help.stdout.is_empty(), "list {flag}");
+    }
     for k in KINDS {
         assert_eq!(Kind::parse(k.key()), Ok(k));
         assert_eq!(

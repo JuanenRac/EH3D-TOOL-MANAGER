@@ -319,7 +319,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         println!("{}", topic.tr(language()?));
         return Ok(());
     }
-    if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
+    if args.is_empty() || args[0] == "help" || args.iter().any(|a| a == "--help" || a == "-h") {
         println!("{HELP}");
         return Ok(());
     }
@@ -996,7 +996,7 @@ fn main() -> ExitCode {
 /// Whether an error is a wrong use of the command line (an unknown command, option or setting, a value that does not make sense or something a command needs that
 /// is missing), which ends with 2; every other error is a failure of the work (a file that cannot be read or written), which ends with 1.
 fn is_usage(message: &str) -> bool {
-    const USAGE: [&str; 17] = [
+    const USAGE: [&str; 18] = [
         "unknown ",
         "(see help)",
         "unexpected argument",
@@ -1004,6 +1004,7 @@ fn is_usage(message: &str) -> bool {
         "is not a number",
         "is not a material",
         "is not a kind",
+        "is not a way to sort",
         "is not a tool number",
         "is not a count",
         "a spindle turns at least",
