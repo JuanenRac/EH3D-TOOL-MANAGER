@@ -15,7 +15,7 @@
   ],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -33,7 +33,7 @@
           "name": "browse.rs",
           "desc": {
             "en": "the list of files of the window that chooses a file",
-            "es": "la lista de ficheros de la ventana que elige un fichero",
+            "es": "la lista de archivos de la ventana que elige un archivo",
             "de": "die Dateiliste des Fensters, das eine Datei wählt",
             "fr": "la liste de fichiers de la fenêtre qui choisit un fichier",
             "it": "l'elenco dei file della finestra che sceglie un file",
@@ -111,7 +111,7 @@
           "name": "files.rs",
           "desc": {
             "en": "files read with a size limit, written through a temporary file",
-            "es": "ficheros leídos con límite de tamaño y escritos por un temporal",
+            "es": "archivos leídos con límite de tamaño y escritos por un temporal",
             "de": "Dateien mit Größenlimit lesen, über eine temporäre schreiben",
             "fr": "fichiers lus avec limite de taille, écrits par un temporaire",
             "it": "file letti con limite di dimensione, scritti tramite temporaneo",
@@ -241,7 +241,7 @@
           "name": "settings.rs",
           "desc": {
             "en": "the settings of tools.cfg: language, window size, crib file and the numbers of the calculation",
-            "es": "los ajustes de tools.cfg: idioma, tamaño de la ventana, fichero del almacén y los números del cálculo",
+            "es": "los ajustes de tools.cfg: idioma, tamaño de la ventana, archivo del almacén y los números del cálculo",
             "de": "die Einstellungen aus tools.cfg: Sprache, Fenstergröße, Werkzeugdatei und die Zahlen der Berechnung",
             "fr": "les réglages de tools.cfg : langue, taille de la fenêtre, fichier de l'outillage et nombres du calcul",
             "it": "le impostazioni di tools.cfg: lingua, dimensione della finestra, file del magazzino e numeri del calcolo",
@@ -339,7 +339,7 @@
           "name": "files.rs",
           "desc": {
             "en": "tests of the size limit and of the atomic write of the files",
-            "es": "pruebas del límite de tamaño y de la escritura atómica de los ficheros",
+            "es": "pruebas del límite de tamaño y de la escritura atómica de los archivos",
             "de": "Tests des Größenlimits und des atomaren Schreibens der Dateien",
             "fr": "tests de la limite de taille et de l'écriture atomique des fichiers",
             "it": "test del limite di dimensione e della scrittura atomica dei file",
