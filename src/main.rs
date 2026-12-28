@@ -207,7 +207,9 @@ fn outline_command(mut args: Vec<String>) -> Result<(), String> {
     let points = cli_args::flag(&mut args, "--points")?;
     let default = cli_args::switch(&mut args, "--default");
     let clear = cli_args::switch(&mut args, "--clear");
-    need(&args, 2, "a file and the number of a tool")?;
+    if args.len() < 2 {
+        return Err("outline needs a file and the number of a tool".into());
+    }
     cli_args::finish(&args, 2)?;
     if usize::from(points.is_some()) + usize::from(default) + usize::from(clear) > 1 {
         return Err("outline takes one of --points, --default and --clear (see help)".into());
