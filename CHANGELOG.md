@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - Fixes and improvements
+
 ### Fixed
 
 - **A wrong value of `--sort` ends with 2 (fix),** as a wrong `--kind` does; it ended with 1.
