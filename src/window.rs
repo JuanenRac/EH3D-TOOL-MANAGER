@@ -11,6 +11,7 @@ use crate::calc::{feeds_speeds_traced_at, CalcParams, Cut, Material, Trace};
 use crate::files;
 use crate::lang::{fill, Lang, Msg};
 use crate::model::{Crib, Kind, Tool, Wear};
+use crate::pages::Pages;
 use crate::settings::Settings;
 use crate::{csv, store};
 use std::path::{Path, PathBuf};
@@ -246,28 +247,45 @@ impl SortKey {
     }
 }
 
-/// The two pages of the window.
+/// The pages of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tab {
     Tools,
     Calc,
+    Profile,
+    Sheets,
+    Check,
 }
 
 impl Tab {
+    pub const ALL: [Tab; 5] = [Tab::Tools, Tab::Calc, Tab::Profile, Tab::Sheets, Tab::Check];
+
+    /// The word of the page in the window.
+    pub fn msg(self) -> Msg {
+        match self {
+            Tab::Tools => Msg::TabTools,
+            Tab::Calc => Msg::TabCalc,
+            Tab::Profile => Msg::TabProfile,
+            Tab::Sheets => Msg::TabSheets,
+            Tab::Check => Msg::TabCheck,
+        }
+    }
+
     /// The word that names the page on the command line (`--tab`).
     pub fn name(self) -> &'static str {
         match self {
             Tab::Tools => "tools",
             Tab::Calc => "calc",
+            Tab::Profile => "profile",
+            Tab::Sheets => "sheets",
+            Tab::Check => "check",
         }
     }
 
     /// The page a word names, in any case.
     pub fn parse(text: &str) -> Option<Tab> {
         let word = text.trim().to_ascii_lowercase();
-        [Tab::Tools, Tab::Calc]
-            .into_iter()
-            .find(|t| t.name() == word)
+        Tab::ALL.into_iter().find(|t| t.name() == word)
     }
 }
 
@@ -321,6 +339,20 @@ pub enum Status {
     NoSelection,
     Exists {
         file: String,
+    },
+    ProfileKept {
+        id: u32,
+    },
+    ProfileCleared {
+        id: u32,
+    },
+    SheetAdded {
+        name: String,
+        id: u32,
+    },
+    SheetRemoved {
+        name: String,
+        id: u32,
     },
 }
 
@@ -392,6 +424,21 @@ impl Status {
             Status::NeedFile => Msg::StatusNeedFile.tr(lang).to_string(),
             Status::NoSelection => Msg::StatusNoSelection.tr(lang).to_string(),
             Status::Exists { file } => fill(Msg::StatusExists.tr(lang), &[file.as_str()]),
+            Status::ProfileKept { id } => {
+                fill(Msg::StatusProfileKept.tr(lang), &[id.to_string().as_str()])
+            }
+            Status::ProfileCleared { id } => fill(
+                Msg::StatusProfileCleared.tr(lang),
+                &[id.to_string().as_str()],
+            ),
+            Status::SheetAdded { name, id } => fill(
+                Msg::StatusSheetAdded.tr(lang),
+                &[name.as_str(), id.to_string().as_str()],
+            ),
+            Status::SheetRemoved { name, id } => fill(
+                Msg::StatusSheetRemoved.tr(lang),
+                &[name.as_str(), id.to_string().as_str()],
+            ),
         }
     }
 }
@@ -589,6 +636,8 @@ pub struct Window {
     pub use_meters: String,
     pub use_holes: String,
     pub calc: CalcState,
+    /// The pages of the profile, the sheets and the check.
+    pub pages: Pages,
     pub status: Status,
 }
 
@@ -624,6 +673,7 @@ impl Window {
             use_meters: "0".into(),
             use_holes: "0".into(),
             calc: CalcState::new(&settings),
+            pages: Pages::default(),
             status: Status::Ready,
             data_dir,
             settings,
@@ -665,6 +715,7 @@ impl Window {
             use_meters: "0".into(),
             use_holes: "0".into(),
             calc: CalcState::new(&settings),
+            pages: Pages::default(),
             status: Status::Ready,
             data_dir: PathBuf::from("."),
             settings,

@@ -24,7 +24,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Verifica di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-tools`) con 332 test eseguiti su un computer: conserva gli utensili con geometria e usura, li memorizza in JSON o CSV e calcola avanzamenti e velocità di partenza per materiale. Una finestra (`eh3d-tools-gui`, compilata con la funzione `gui`) è scritta e la sua logica è testata, ma non è stata guardata su uno schermo; nulla è stato provato su una macchina e nulla è stato verificato su una raccolta di file reali.
+**Verifica di onestà - cosa funziona oggi:** una libreria Rust e un programma a riga di comando (`eh3d-tools`) con 338 test eseguiti su un computer: conserva gli utensili con geometria e usura, li memorizza in JSON o CSV e calcola avanzamenti e velocità di partenza per materiale. Una finestra (`eh3d-tools-gui`, compilata con la funzione `gui`) è scritta e la sua logica è testata, ma non è stata guardata su uno schermo; nulla è stato provato su una macchina e nulla è stato verificato su una raccolta di file reali.
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | Versione | `0.2.0` |
 | Maturità | Impalcatura |
-| Test | 332 |
+| Test | 338 |
 | Stack tecnologico | Rust |
 | Su hardware reale | Non provato: nulla di questo ha girato su una macchina |
 
@@ -53,7 +53,7 @@ Ogni riga è una parte di questo repository e il semaforo dice a che punto è og
 |---|---|---|
 | Nucleo | 🟡 | conserva gli utensili con geometria e usura, li memorizza in JSON o CSV e calcola avanzamenti e velocità di partenza per materiale; provato su un computer con input normali e danneggiati, non con una raccolta di file reali. |
 | Riga di comando | 🟡 | `eh3d-tools` esegue le stesse funzioni della libreria e stampa il risultato; ogni errore torna come messaggio e codice di uscita diverso da zero. |
-| Test | 🟡 | 332 test passano (`cargo test` + `cargo test --features common-machining`), con casi normali, casi limite e input danneggiati, e un turno simulato di lavori (rapporti che non sono numeri, utensili spariti, salvataggi che falliscono, un file del magazzino tagliato a metà) con il suo ripristino. |
+| Test | 🟡 | 338 test passano (`cargo test` + `cargo test --features common-machining`), con casi normali, casi limite e input danneggiati, e un turno simulato di lavori (rapporti che non sono numeri, utensili spariti, salvataggi che falliscono, un file del magazzino tagliato a metà) con il suo ripristino. |
 | Sicurezza | 🟡 | Rust sicuro e semplice (`forbid(unsafe_code)`): nulla va in panico con i file ricevuti e un valore errato è un errore con il suo motivo; nessuna revisione indipendente. |
 | Finestra | 🟠 | Scritta (egui, `--features gui`, programma `eh3d-tools-gui`): una tabella degli utensili che si aggiungono, modificano e rimuovono con i controlli della riga di comando, filtri e ricerca, importazione ed esportazione CSV con gli errori della libreria e un calcolatore di avanzamenti e velocità che mostra formule e condizioni; la sua logica è testata, ma non è ancora stata guardata su uno schermo. |
 | Hardware reale | 🔴 | Non provato: nulla di questo è stato eseguito su una macchina. |
@@ -106,6 +106,7 @@ Come si incastrano le parti di questo repository: chi lo usa, cosa contiene e da
 * **Rimettere la scheda precedente:** `eh3d-tools restore FILE.json` sostituisce il file con `FILE.json.bak` (la scheda conservata dall'ultimo salvataggio) dopo aver verificato che la copia si legga, conserva il file sostituito come `FILE.json.damaged` e avverte che quanto salvato dopo quella copia non vi è contenuto; la finestra ha un pulsante "Ripristina copia" per lo stesso scopo. Niente viene mai ripristinato da solo.
 * **Elencare, un utensile per intero, sostituire, togliere e le somme:** `eh3d-tools list FILE.json [--kind TIPO] [--worn] [--sort id|name|wear]` mostra solo un tipo o solo gli utensili usurati, per numero, per nome o i più usurati per primi (e dice `no tool matches` quando nessuno corrisponde); `show FILE.json ID` stampa tutti i valori di un utensile e quanto resta prima di ogni limite; `replace FILE.json ID` mette un utensile nuovo al posto di uno usurato (i contatori tornano a zero, il resto resta e l'archivio precedente è conservato come `.bak`); `remove FILE.json ID` toglie un utensile (il suo numero non viene riassegnato); `stats FILE.json` somma per tipo utensili, ore, metri, fori e utensili da sostituire. Ognuno è una funzione della libreria (`Crib::select`, `Tool::remaining`, `Crib::replace_tool`, `Crib::summary`).
 * **Fogli per stencil, un controllo del magazzino e un profilo di taglio:** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` conserva un foglio accanto agli utensili (il suo materiale, il suo spessore, di quanto si riduce ogni apertura su ogni lato, il kerf del fascio e il rapporto d'aspetto e il rapporto d'area minimi di un'apertura, 0 per nessun limite); `list-sheets`, `remove-sheet`, `export-sheets-csv` e `import-sheets-csv` li gestiscono. La tabella degli utensili mantiene le sue colonne e non contiene fogli, quindi un programma che la legge la legge come prima; i fogli hanno una tabella propria il cui `kind` è sempre `sheet`, e un magazzino con fogli viene scritto in formato 2, che un programma che conosce solo il formato 1 rifiuta invece di perdere i fogli. `check FILE.json [--needs TABLE.csv]` verifica che ogni utensile (per nome e diametro) e ogni foglio (per nome e spessore) di cui un lavoro ha bisogno, scritto come tabella con le colonne `name,kind,size_mm`, sia nel magazzino e che il magazzino sia coerente con sé stesso, e termina con il codice di uscita 1 se non è superato o se un file non si può leggere, e con 2 per un errore in ciò che è stato chiesto. `max_csv_rows` e `check_tolerance_mm` di `tools.cfg` limitano le tabelle e le dimensioni, e una riga sbagliata è indicata dal suo numero. `profile FILE.json ID MATERIAL_ID`, in una build con `--features common-machining`, legge il punto di partenza di un utensile in un materiale dal database di lavorazione di EH3D-COMMON e dice per prima cosa che i valori non sono stati provati su una macchina. Una tabella dei fabbisogni senza righe non può superare il controllo: `check` scrive `CHECK=INCONCLUSIVE` e termina con 1; `inconclusive_exit_zero = yes` in `tools.cfg` lo chiude con 0, e l'output lo dice ancora.
+* La finestra ha una pagina per il profilo 2D dell'utensile scelto (scritto come punti di raggio e altezza, o la forma del suo tipo, disegnato mentre si scrive), una per le lamine degli stencil e una per la verifica del magazzino; il comando `outline FILE.json ID` mostra, scrive (`--points`, `--default`) o toglie (`--clear`) lo stesso profilo. Un profilo è un disegno scritto da qualcuno o la forma di un tipo di utensile, non una misura dell'utensile, e nessuno ha guardato queste pagine su uno schermo.
 * **Tabelle di altri programmi e durata di un utensile:** `export-tools` e `import-tools` scrivono e leggono la tabella utensili di LinuxCNC (`linuxcnc`), l'elenco utensili di un file di foratura Excellon (`excellon`) e `phoenix-cnc-tools.txt` (`phoenix`); l'importazione aggiunge utensili e non ne sostituisce nessuno, ciò che il file non dice è annotato come presunto e nulla è segnato come verificato. `catalog-export` e `catalog-import` condividono utensili con il catalogo comune della suite (`eh3d-tools` di EH3D-COMMON), che parte vuoto. Un utensile può avere un limite di ore, fori e metri e un proprio avviso (dal 50 al 99 % di un limite, 90 di fabbrica), con `add` o `limits`, e `replace --note` conserva ciò che dicevano i contatori. I motivi di una riga esclusa e `help exchange` e `help life` sono nelle otto lingue. Verificato solo con test: nessuna tabella è stata caricata in LinuxCNC o in una foratrice.
 * **Il profilo 2D di un utensile** (`src/outline.rs`): il mezzo contorno dell'estremità di taglio, dalla punta verso l'alto, è tenuto nel magazzino sotto la chiave `profile_2d` dell'utensile (un elenco di coppie `[radius_mm, z_mm]`) e un programma che non lo conosce lo conserva com'era. `default_for` dà la forma che si attribuisce a un tipo di utensile (una punta con la punta a 118 gradi, una fresa piana, una fresa a V con il suo angolo); un profilo che non si adatta all'utensile, che scende o che ha più di 64 punti è rifiutato. È la forma del tipo e non una misura dell'utensile.
 
@@ -147,6 +148,7 @@ eh3d-tools remove-sheet FILE.json ID
 eh3d-tools export-sheets-csv FILE.json
 eh3d-tools import-sheets-csv FILE.json TABLE.csv
 eh3d-tools check FILE.json [--needs TABLE.csv]
+eh3d-tools outline FILE.json ID [--points "R Z;R Z;..." | --default | --clear]
 eh3d-tools profile FILE.json ID MATERIAL_ID        (a build with --features common-machining; profile --materials lists them)
 eh3d-tools restore FILE.json
 eh3d-tools calc KIND DIAMETER_MM MATERIAL MAX_RPM [--flutes N] [--angle DEG] [--depth MM]
@@ -178,11 +180,11 @@ cargo run --release --features gui --bin eh3d-tools-gui
 cargo run --release --features gui --bin eh3d-tools-gui -- --shot screen.png --open examples/crib.json   # a picture of the window
 ```
 
-Per fare un'immagine della finestra senza aprirla a mano, eseguila con `--shot FILE.png` (anche `--size WxH`, `--theme forge|dark|light`, `--wait N`, `--lang CODE`, `--tab tools|calc`, `--open FILE`, `--replace`): si apre con quella dimensione, salva il PNG, non conserva impostazioni e si chiude da sola (codice di uscita 0 se il file è stato scritto, 1 se no, 2 per argomenti errati).
+Per fare un'immagine della finestra senza aprirla a mano, eseguila con `--shot FILE.png` (anche `--size WxH`, `--theme forge|dark|light`, `--wait N`, `--lang CODE`, `--tab tools|calc|profile|sheets|check`, `--open FILE`, `--replace`): si apre con quella dimensione, salva il PNG, non conserva impostazioni e si chiude da sola (codice di uscita 0 se il file è stato scritto, 1 se no, 2 per argomenti errati).
 
 ## 🧪 Test
 
-La suite ha 332 test (`cargo test` + `cargo test --features common-machining`, eseguiti su Windows e Linux nella CI). Verificano i casi normali, i casi limite e gli input danneggiati: file vuoti, spazzatura e file tagliati non causano mai un panico. La CI esegue anche `cargo fmt --check`, `cargo clippy` (anche con `--features gui`) con gli avvisi come errori e `python -I tools/ci_validate.py`.
+La suite ha 338 test (`cargo test` + `cargo test --features common-machining`, eseguiti su Windows e Linux nella CI). Verificano i casi normali, i casi limite e gli input danneggiati: file vuoti, spazzatura e file tagliati non causano mai un panico. La CI esegue anche `cargo fmt --check`, `cargo clippy` (anche con `--features gui`) con gli avvisi come errori e `python -I tools/ci_validate.py`.
 
 ## 🏗️ Compilazione e rilascio
 
@@ -218,6 +220,7 @@ EH3D-TOOL-MANAGER/
 │   ├── main.rs                                  la riga di comando
 │   ├── model.rs                                 una parte della logica
 │   ├── outline.rs                               il profilo 2D di un utensile: il suo mezzo contorno, tenuto nel magazzino
+│   ├── pages.rs                                 le pagine del profilo, delle lamine e della verifica, senza schermo
 │   ├── profile.rs                               il profilo di taglio di un utensile in un materiale (feature common-machining)
 │   ├── server.rs                                la modalità server: il risultato del programma conservato sul server EH3D come artefatto
 │   ├── settings.rs                              le impostazioni di tools.cfg: lingua, dimensione della finestra, file del magazzino e numeri del calcolo
@@ -229,6 +232,7 @@ EH3D-TOOL-MANAGER/
 ├── tests/
 │   ├── crib.rs                                  test della libreria e della riga di comando
 │   ├── files.rs                                 test del limite di dimensione e della scrittura atomica dei file
+│   ├── pages.rs                                 test di queste pagine e del comando outline
 │   ├── shot_sample.rs                           test della cassetta di esempio e della finestra di un'immagine
 │   ├── vbit.rs                                  test della larghezza del taglio di una fresa a V: il comando, la profondità in calc e le impostazioni
 │   ├── check.rs                                 test del controllo, dei suoi codici di uscita e dei comandi dei fogli

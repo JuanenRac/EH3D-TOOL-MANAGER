@@ -16,6 +16,7 @@ use eh3d_tool_manager::model::{Crib, Kind, Selection, Sort, Tool, Wear};
 use eh3d_tool_manager::settings::{data_dir, Settings};
 use eh3d_tool_manager::sheet::Sheet;
 use eh3d_tool_manager::{csv, exchange, files, server, store, sync};
+use eh3d_tool_manager::{outline, pages};
 use std::env;
 use std::path::Path;
 use std::process::ExitCode;
@@ -47,6 +48,7 @@ const HELP: &str = "eh3d-tools: the tool crib of the EH3D Fabrication Suite
   eh3d-tools export-sheets-csv FILE.json    the sheets as a table (kind is always sheet); the table of the tools does not change
   eh3d-tools import-sheets-csv FILE.json TABLE.csv   the sheets of the table replace the sheets; the tools stay
   eh3d-tools check FILE.json [--needs TABLE.csv]   the tools and sheets a job needs are in the crib (the table has the columns name,kind,size_mm) and the crib agrees with itself; ends with the code 1 when it does not, or when the table has no row (inconclusive)
+  eh3d-tools outline FILE.json ID [--points \"R Z;R Z;...\" | --default | --clear]   the 2D profile of a tool (radius and height from the tip up); with no option it shows the one that is kept
   eh3d-tools profile FILE.json ID MATERIAL_ID   the cutting profile of a tool in a material of the machining database (only in a build with --features common-machining); profile --materials lists them
   eh3d-tools restore FILE.json               put back FILE.json.bak (kept by the last save); the file it replaces is kept as FILE.json.damaged
   eh3d-tools calc KIND DIAMETER_MM MATERIAL MAX_RPM [--flutes N] [--angle DEG] [--depth MM]
@@ -198,6 +200,57 @@ fn sheet_line(s: &Sheet) -> String {
         s.min_aspect_ratio,
         s.min_area_ratio
     )
+}
+
+/// `outline FILE ID`: shows, writes or takes out the 2D profile of a tool.
+fn outline_command(mut args: Vec<String>) -> Result<(), String> {
+    let points = cli_args::flag(&mut args, "--points")?;
+    let default = cli_args::switch(&mut args, "--default");
+    let clear = cli_args::switch(&mut args, "--clear");
+    if args.len() < 2 {
+        return Err("outline needs a file and the number of a tool".into());
+    }
+    cli_args::finish(&args, 2)?;
+    if usize::from(points.is_some()) + usize::from(default) + usize::from(clear) > 1 {
+        return Err("outline takes one of --points, --default and --clear (see help)".into());
+    }
+    let id = args[1]
+        .parse::<u32>()
+        .map_err(|_| format!("the number '{}' is not a number of a tool", args[1]))?;
+    let typed = points.as_deref().map(pages::parse_points).transpose()?;
+    let file = Path::new(&args[0]);
+    let changes = typed.is_some() || default || clear;
+    let _held = if changes {
+        Some(editing_existing(file)?)
+    } else {
+        None
+    };
+    let mut crib = store::load_with_limit(file, max_mib()?)?;
+    let tool = crib
+        .tools
+        .iter_mut()
+        .find(|t| t.id == id)
+        .ok_or_else(|| format!("there is no tool {id}"))?;
+    if clear {
+        if !outline::clear(tool) {
+            println!("tool {id} has no profile");
+            return Ok(());
+        }
+    } else if default {
+        let shape = outline::default_for(tool)?;
+        outline::set(tool, &shape)?;
+    } else if let Some(shape) = typed {
+        outline::set(tool, &shape)?;
+    }
+    let kept = outline::get(tool)?;
+    if changes {
+        store::save(&crib, file)?;
+    }
+    match kept {
+        Some(shape) => println!("{}", pages::points_text(&shape)),
+        None => println!("tool {id} has no profile"),
+    }
+    Ok(())
 }
 
 /// The cutting profile of a tool in a material of the machining database.
@@ -901,6 +954,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
         }
         "profile" => profile_command(args),
+        "outline" => outline_command(args),
         "restore" => {
             need(&args, 1, "a crib file")?;
             cli_args::finish(&args, 1)?;

@@ -14,6 +14,8 @@ use crate::calc::{
 };
 use crate::lang::{fill, Lang, Msg};
 use crate::model::{Wear, KINDS};
+use crate::outline::Outline;
+use crate::pages::{parse_points, Verdict};
 use crate::settings::MIN_WINDOW;
 use crate::shot::{ShotRequest, ShotTheme, PATIENCE_FRAMES};
 use crate::window::{fmt_num, kind_msg, material_msg, wear_text, SortKey, Tab, WearFilter, Window};
@@ -147,6 +149,40 @@ fn number_row(ui: &mut egui::Ui, label: &str, value: &mut f64, limits: (f64, f64
     ui.end_row();
 }
 
+/// The half profile and its mirror image, the tip at the bottom.
+fn draw_profile(ui: &mut egui::Ui, outline: &Outline) {
+    let (response, painter) = ui.allocate_painter(egui::vec2(320.0, 320.0), egui::Sense::hover());
+    let rect = response.rect.shrink(8.0);
+    let (radius, height) = (outline.max_radius_mm(), outline.height_mm());
+    let scale = (f64::from(rect.width()) / (2.0 * radius).max(1e-6))
+        .min(f64::from(rect.height()) / height.max(1e-6));
+    let at = |r: f64, z: f64| {
+        egui::pos2(
+            rect.center().x + (r * scale) as f32,
+            rect.bottom() - (z * scale) as f32,
+        )
+    };
+    let ink = Stroke::new(1.5, ACCENT);
+    for side in [1.0, -1.0] {
+        for w in outline.points().windows(2) {
+            painter.line_segment(
+                [
+                    at(side * w[0].radius_mm, w[0].z_mm),
+                    at(side * w[1].radius_mm, w[1].z_mm),
+                ],
+                ink,
+            );
+        }
+    }
+    if let Some(top) = outline.points().last() {
+        painter.line_segment(
+            [at(-top.radius_mm, top.z_mm), at(top.radius_mm, top.z_mm)],
+            ink,
+        );
+    }
+    painter.line_segment([at(0.0, 0.0), at(0.0, height)], Stroke::new(1.0, DIM));
+}
+
 impl App {
     fn new(win: Window) -> App {
         App {
@@ -196,8 +232,9 @@ impl App {
                         .color(ACCENT),
                 );
                 ui.separator();
-                ui.selectable_value(&mut self.win.tab, Tab::Tools, Msg::TabTools.tr(lang));
-                ui.selectable_value(&mut self.win.tab, Tab::Calc, Msg::TabCalc.tr(lang));
+                for tab in Tab::ALL {
+                    ui.selectable_value(&mut self.win.tab, tab, tab.msg().tr(lang));
+                }
                 if self.win.dirty {
                     ui.separator();
                     ui.label(egui::RichText::new(Msg::Unsaved.tr(lang)).color(ACCENT));
@@ -687,12 +724,126 @@ impl App {
         self.calc_params(ui, lang);
     }
 
+    fn profile_page(&mut self, ui: &mut egui::Ui, lang: Lang) {
+        self.win.sync_profile();
+        let Some((id, name)) = self.win.selected_tool().map(|t| (t.id, t.name.clone())) else {
+            ui.label(egui::RichText::new(Msg::ProfileSelect.tr(lang)).color(DIM));
+            return;
+        };
+        heading(ui, &format!("{id}  {name}"));
+        ui.label(egui::RichText::new(Msg::ProfileHint.tr(lang)).color(DIM));
+        ui.add(
+            egui::TextEdit::multiline(&mut self.win.pages.profile_text)
+                .desired_rows(6)
+                .desired_width(220.0),
+        );
+        ui.horizontal(|ui| {
+            if ui.button(Msg::ProfileDefault.tr(lang)).clicked() {
+                self.win.suggest_profile();
+            }
+            if ui.button(Msg::ProfileKeep.tr(lang)).clicked() {
+                self.win.keep_profile();
+            }
+            if ui.button(Msg::ProfileClear.tr(lang)).clicked() {
+                self.win.clear_profile();
+            }
+            if ui.button(Msg::Save.tr(lang)).clicked() {
+                self.win.save();
+            }
+        });
+        match parse_points(&self.win.pages.profile_text) {
+            Ok(outline) => draw_profile(ui, &outline),
+            Err(e) if !self.win.pages.profile_text.trim().is_empty() => {
+                ui.colored_label(DANGER, e);
+            }
+            Err(_) => {}
+        }
+    }
+
+    fn sheets_page(&mut self, ui: &mut egui::Ui, lang: Lang) {
+        let mut remove = None;
+        if self.win.crib.sheets.is_empty() {
+            ui.label(egui::RichText::new(Msg::NoSheets.tr(lang)).color(DIM));
+        }
+        egui::Grid::new("sheets")
+            .striped(true)
+            .num_columns(4)
+            .show(ui, |ui| {
+                for s in &self.win.crib.sheets {
+                    ui.label(s.id.to_string());
+                    ui.label(format!("{}  {}", s.name, s.material));
+                    ui.label(format!("{} mm", fmt_num(s.thickness_mm)));
+                    if ui.button(Msg::Remove.tr(lang)).clicked() {
+                        remove = Some(s.id);
+                    }
+                    ui.end_row();
+                }
+            });
+        if let Some(id) = remove {
+            self.win.remove_sheet(id);
+        }
+        ui.add_space(12.0);
+        let draft = &mut self.win.pages.sheet;
+        egui::Grid::new("sheet_form").num_columns(2).show(ui, |ui| {
+            for (label, value) in [
+                (Msg::ColName, &mut draft.name),
+                (Msg::FMaterial, &mut draft.material),
+                (Msg::SheetThickness, &mut draft.thickness_mm),
+                (Msg::SheetReduction, &mut draft.reduction_mm),
+                (Msg::SheetKerf, &mut draft.kerf_mm),
+                (Msg::SheetAspect, &mut draft.min_aspect_ratio),
+                (Msg::SheetArea, &mut draft.min_area_ratio),
+            ] {
+                text_field(ui, label.tr(lang), value);
+                ui.end_row();
+            }
+        });
+        ui.horizontal(|ui| {
+            if ui.button(Msg::SheetAdd.tr(lang)).clicked() {
+                self.win.add_sheet();
+            }
+            if ui.button(Msg::Save.tr(lang)).clicked() {
+                self.win.save();
+            }
+        });
+    }
+
+    fn check_page(&mut self, ui: &mut egui::Ui, lang: Lang) {
+        ui.label(Msg::CheckNeeds.tr(lang));
+        ui.add(egui::TextEdit::singleline(&mut self.win.pages.needs_file).desired_width(420.0));
+        if ui.button(Msg::CheckRun.tr(lang)).clicked() {
+            self.win.run_check();
+        }
+        if let Some((verdict, report)) = &self.win.pages.report {
+            let colour = if *verdict == Verdict::Passed {
+                OK
+            } else {
+                DANGER
+            };
+            ui.add_space(8.0);
+            ui.label(
+                egui::RichText::new(verdict.text(lang))
+                    .strong()
+                    .color(colour),
+            );
+            for line in &report.problems {
+                ui.colored_label(DANGER, line);
+            }
+            for line in &report.warnings {
+                ui.colored_label(ACCENT, line);
+            }
+        }
+    }
+
     fn centre(&mut self, ui: &mut egui::Ui) {
         let lang = self.win.lang;
         egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical().show(ui, |ui| match self.win.tab {
                 Tab::Tools => self.tools_page(ui, lang),
                 Tab::Calc => self.calc_page(ui, lang),
+                Tab::Profile => self.profile_page(ui, lang),
+                Tab::Sheets => self.sheets_page(ui, lang),
+                Tab::Check => self.check_page(ui, lang),
             });
         });
     }
