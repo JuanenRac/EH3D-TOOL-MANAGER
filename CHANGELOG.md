@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Pages of the window for the 2D profile, the sheets and the check:** the profile of the selected tool is typed or taken from its kind and drawn; sheets are added and removed; the crib is checked with or without a table of needs. In the eight languages; nobody has looked at them on a screen.
+- **The command `outline FILE.json ID`** shows, writes (`--points`, `--default`) and takes out (`--clear`) the 2D profile of a tool.
+
 ## [0.2.0] - Fixes and improvements
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

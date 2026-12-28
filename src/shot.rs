@@ -79,7 +79,7 @@ pub struct WindowArgs {
     pub lang: Option<Lang>,
     /// The picture mode: the window opens, saves a PNG file and closes by itself.
     pub shot: Option<ShotRequest>,
-    /// The page the window opens on (`--tab tools|calc`); none keeps the table of the tools.
+    /// The page the window opens on (`--tab tools|calc|profile|sheets|check`); none keeps the table of the tools.
     pub tab: Option<Tab>,
 }
 
@@ -106,7 +106,7 @@ struct PictureOptions {
     replace: bool,
 }
 
-/// Reads the arguments of the window (after an optional leading `gui`): `--shot FILE.png`, `--size WxH`, `--theme`, `--wait N`, `--replace`, `--lang CODE`, `--tab tools|calc`, `--open FILE` and bare
+/// Reads the arguments of the window (after an optional leading `gui`): `--shot FILE.png`, `--size WxH`, `--theme`, `--wait N`, `--replace`, `--lang CODE`, `--tab tools|calc|profile|sheets|check`, `--open FILE` and bare
 /// file names, of which at most `max_files` are accepted. The answer for a mistake is the reason.
 pub fn parse_window_args(args: &[String], max_files: usize) -> Result<WindowArgs, String> {
     let args = if args.first().is_some_and(|a| a == "gui") {
@@ -153,7 +153,8 @@ pub fn parse_window_args(args: &[String], max_files: usize) -> Result<WindowArgs
             }
             "--tab" => {
                 let text = iter.next().ok_or("--tab needs tools or calc")?;
-                parsed.tab = Some(Tab::parse(text).ok_or("--tab is tools or calc")?);
+                parsed.tab =
+                    Some(Tab::parse(text).ok_or("--tab is tools, calc, profile, sheets or check")?);
             }
             "--replace" => picture.replace = true,
             "--open" => {
@@ -361,7 +362,10 @@ mod tests {
             (vec!["--lang"], "needs a language code"),
             (vec!["--lang", "xx"], "unknown language code"),
             (vec!["--tab"], "needs tools or calc"),
-            (vec!["--tab", "table"], "--tab is tools or calc"),
+            (
+                vec!["--tab", "table"],
+                "--tab is tools, calc, profile, sheets or check",
+            ),
             (vec!["--open"], "needs a file"),
             (vec!["--nonsense"], "unknown option --nonsense"),
             (vec!["a.json", "b.json"], "only one file"),

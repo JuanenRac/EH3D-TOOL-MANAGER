@@ -212,6 +212,19 @@
           }
         },
         {
+          "name": "pages.rs",
+          "desc": {
+            "en": "the pages of the profile, the sheets and the check, without a screen",
+            "es": "las páginas del perfil, las láminas y la comprobación, sin pantalla",
+            "de": "die Seiten für Profil, Folien und Prüfung, ohne Bildschirm",
+            "fr": "les pages du profil, des feuilles et de la vérification, sans écran",
+            "it": "le pagine del profilo, delle lamine e della verifica, senza schermo",
+            "ja": "プロファイル・シート・確認のページ（画面なし）",
+            "zh": "轮廓、片材和检查页面（无界面逻辑）",
+            "pt": "as páginas do perfil, das folhas e da verificação, sem ecrã"
+          }
+        },
+        {
           "name": "profile.rs",
           "desc": {
             "en": "the cutting profile of a tool in a material (feature common-machining)",
@@ -346,6 +359,19 @@
             "ja": "サイズ上限とファイルのアトミックな書き込みのテスト",
             "zh": "文件大小上限和原子写入的测试",
             "pt": "testes do limite de tamanho e da escrita atómica dos ficheiros"
+          }
+        },
+        {
+          "name": "pages.rs",
+          "desc": {
+            "en": "tests of those pages and of the command outline",
+            "es": "pruebas de esas páginas y del comando outline",
+            "de": "Tests dieser Seiten und des Befehls outline",
+            "fr": "tests de ces pages et de la commande outline",
+            "it": "test di queste pagine e del comando outline",
+            "ja": "それらのページと outline コマンドのテスト",
+            "zh": "这些页面和 outline 命令的测试",
+            "pt": "testes dessas páginas e do comando outline"
           }
         },
         {
