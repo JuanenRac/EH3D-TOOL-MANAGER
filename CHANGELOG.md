@@ -6,6 +6,8 @@ All notable changes to this project are documented here.
 
 ## [0.2.0] - Fixes and improvements
 
+**No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
+
 ### Fixed
 
 - **A wrong value of `--sort` ends with 2 (fix),** as a wrong `--kind` does; it ended with 1.
