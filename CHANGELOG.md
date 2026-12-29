@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of the same version.
+
 ### Added
 
 - **Pages of the window for the 2D profile, the sheets and the check:** the profile of the selected tool is typed or taken from its kind and drawn; sheets are added and removed; the crib is checked with or without a table of needs. In the eight languages; nobody has looked at them on a screen.
