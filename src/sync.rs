@@ -74,6 +74,7 @@ fn find_project(
     let items = list
         .as_array()
         .ok_or_else(|| "the list of projects of the server is not a list".to_string())?;
+    let mut found = Vec::new();
     for p in items {
         let same = p.get("name").and_then(Json::as_str) == Some(name);
         let gone = p.get("deleted").and_then(Json::as_bool) == Some(true);
@@ -83,10 +84,17 @@ fn find_project(
                 continue;
             }
             let head = p.get("head").and_then(Json::as_u64).unwrap_or(0);
-            return Ok(Some((id.to_string(), head)));
+            found.push((id.to_string(), head));
         }
     }
-    Ok(None)
+    // picking one of several would push over, or pull, a crib nobody chose
+    if found.len() > 1 {
+        return Err(format!(
+            "the server has {} projects called '{name}': rename or delete all but one, or give another --name",
+            found.len()
+        ));
+    }
+    Ok(found.pop())
 }
 
 /// The revision of a project a local copy of the crib starts from: what the last `pull` or `push` of that file left.

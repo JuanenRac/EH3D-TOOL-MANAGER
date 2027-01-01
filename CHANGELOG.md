@@ -6,6 +6,16 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- **The window asks before it loses something (fix):** closing it, opening another crib, starting a new one, restoring the backup or importing a table with changes that are not saved asks first, and offers to save where that makes sense; removing a tool, saving over another file that exists and an import that would lose limits, history or a profile ask too.
+- **Figures that nobody typed can be told apart (fix):** the table, the form and the calculator of the window and `list` name them, and a value typed in the form is no longer marked as assumed.
+- **A change of diameter or length does not leave a 2D profile that no longer fits the tool (fix):** it is refused until the profile is cleared.
+- **A damaged crib ends with 1 and not with 2 (fix):** it is a failure of the work and not a wrong use of the command line; its message starts with `crib_invalid:`.
+- **An older backup is kept (fix):** the backup before the last one stays as `FILE.json.bak.1`, the backups are written whole and nothing is saved when one cannot be written.
+- **`export-tools` says what the format does not carry (fix).**
+- **Two projects of the server with the same name are not chosen between (fix):** `push`, `pull` and `history` refuse and say so.
+- **The messages of the server follow the language of `tools.cfg` (fix),** as the rest of the command line does.
+- **The workflows build with `--locked` (fix):** a lock file that is behind fails the run instead of being completed on its own.
+- Documents that contradicted the program are corrected (pages of the window, who reads the tables, maturity, exit code of a check that is not passed).
 - The test of the explanation of the calculator expects no feed for a drill.
 - **An import does not lose limits without saying so (fix):** `import-csv` of the console writes nothing when the limit of metres, the warning, the history or the profile of a tool would be lost because no row has its number and name; `--lose-kept` says that it is wanted.
 - `show` names the values of a tool that are defaults nobody typed, and `check` without a list of needs warns of worn tools.

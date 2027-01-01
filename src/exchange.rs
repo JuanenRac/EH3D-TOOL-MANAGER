@@ -554,12 +554,29 @@ pub fn write(crib: &Crib, format: Format, units: Units) -> Written {
     }
 }
 
+/// The data of the tools of the crib that a format has no place for, by the name each has in the crib. Only what some tool really holds is named.
+pub fn not_carried(crib: &Crib, format: Format) -> Vec<&'static str> {
+    let phoenix = format == Format::Phoenix;
+    let any = |holds: fn(&Tool) -> bool| crib.tools.iter().any(holds);
+    [
+        ("kind", !crib.tools.is_empty()),
+        ("tip_angle_deg", any(|t| t.tip_angle_deg.is_some())),
+        ("flutes", !phoenix && !crib.tools.is_empty()),
+        ("length_mm", any(|t| t.length_mm > 0.0)),
+        ("material", any(|t| !t.material.trim().is_empty())),
+        ("max_hours", !phoenix && any(|t| t.max_hours > 0.0)),
+        ("max_holes", any(|t| t.max_holes > 0)),
+        ("max_meters", any(|t| t.max_meters > 0.0)),
+        ("warn_percent", any(|t| t.warn_percent != 0)),
+    ]
+    .into_iter()
+    .filter_map(|(name, lost)| lost.then_some(name))
+    .collect()
+}
+
 /// Whether the tool says that this figure was a default of the program and not a figure of anybody.
 fn assumed(tool: &Tool, key: &str) -> bool {
-    tool.extra
-        .get("assumed")
-        .and_then(|a| a.as_array())
-        .is_some_and(|a| a.iter().any(|v| v.as_str() == Some(key)))
+    tool.assumed().contains(&key)
 }
 
 /// Puts the tools of the crib in the common catalog of the suite. A figure that was only a default of this program is not given, and nothing is marked verified.

@@ -293,6 +293,83 @@ impl Tab {
     }
 }
 
+/// What the window waits to be told yes to, because doing it loses something.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Pending {
+    /// Read the crib of `file` over changes that are not saved.
+    Open {
+        file: String,
+    },
+    NewCrib,
+    /// Put back the backup of `file` over changes that are not saved.
+    Restore {
+        file: String,
+    },
+    Import,
+    Close,
+    Remove {
+        id: u32,
+        name: String,
+    },
+    /// Save over a file that is not the one of the crib on screen.
+    Replace {
+        file: String,
+    },
+    /// The table to import has no row for tools that hold what a table has no column for.
+    ImportLoses {
+        tools: String,
+    },
+}
+
+impl Pending {
+    /// Whether "save first" makes sense: what follows would drop the changes. A restore does not offer it, since the save would become the backup that is put back.
+    pub fn offers_save(&self) -> bool {
+        matches!(
+            self,
+            Pending::Open { .. } | Pending::NewCrib | Pending::Import | Pending::Close
+        )
+    }
+
+    /// The question, in the language of the person.
+    pub fn text(&self, lang: Lang) -> String {
+        match self {
+            Pending::Open { .. }
+            | Pending::NewCrib
+            | Pending::Restore { .. }
+            | Pending::Import
+            | Pending::Close => Msg::AskUnsaved.tr(lang).to_string(),
+            Pending::Remove { id, name } => fill(
+                Msg::AskRemove.tr(lang),
+                &[id.to_string().as_str(), name.as_str()],
+            ),
+            Pending::Replace { file } => fill(Msg::AskReplace.tr(lang), &[file.as_str()]),
+            Pending::ImportLoses { tools } => fill(Msg::AskImportLoses.tr(lang), &[tools.as_str()]),
+        }
+    }
+
+    /// The word of the button that goes on without saving.
+    pub fn go(&self) -> Msg {
+        match self {
+            Pending::Open { .. }
+            | Pending::NewCrib
+            | Pending::Restore { .. }
+            | Pending::Import
+            | Pending::Close => Msg::AskDiscard,
+            Pending::Remove { .. } | Pending::Replace { .. } | Pending::ImportLoses { .. } => {
+                Msg::AskContinue
+            }
+        }
+    }
+}
+
+/// What the person said to a question.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Save,
+    Go,
+    Cancel,
+}
+
 /// What the window last said to the person.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Status {
@@ -461,6 +538,8 @@ pub struct CalcState {
     pub params: CalcParams,
     /// The material the tool taken from the crib is made of; blank when none was taken or the crib does not say.
     pub tool_material: String,
+    /// The fields of the tool taken from the crib that nobody typed; blank when there is none.
+    pub tool_assumed: String,
 }
 
 /// A cut with the numbers behind it.
@@ -484,6 +563,7 @@ impl CalcState {
             max_rpm: fmt_num(settings.default_max_rpm),
             params: settings.params,
             tool_material: String::new(),
+            tool_assumed: String::new(),
         }
     }
 
@@ -494,6 +574,7 @@ impl CalcState {
         self.flutes = t.flutes.to_string();
         self.tip_angle_deg = t.tip_angle_deg.map(|a| a.to_string()).unwrap_or_default();
         self.tool_material = t.material.clone();
+        self.tool_assumed = t.assumed().join(", ");
     }
 
     /// The cut, or the reason there is none (the message of the library).
@@ -638,6 +719,12 @@ pub struct Window {
     backup_pending: bool,
     /// The crib file the window last read or wrote and the text it had then: a save over it is refused when another program changed it since.
     seen: Option<(PathBuf, String)>,
+    /// The text of the box when the crib on screen was last read or written: where that crib belongs.
+    home: String,
+    /// The question that is open, if any.
+    pub pending: Option<Pending>,
+    /// The person said the window may close.
+    pub close_now: bool,
     pub search: String,
     pub kind_filter: Option<Kind>,
     pub wear_filter: WearFilter,
@@ -675,6 +762,9 @@ impl Window {
             dirty: false,
             backup_pending: false,
             seen: None,
+            home: file.display().to_string(),
+            pending: None,
+            close_now: false,
             search: String::new(),
             kind_filter: None,
             wear_filter: WearFilter::All,
@@ -717,6 +807,9 @@ impl Window {
             dirty: false,
             backup_pending: false,
             seen: None,
+            home: file.display().to_string(),
+            pending: None,
+            close_now: false,
             search: String::new(),
             kind_filter: None,
             wear_filter: WearFilter::All,
@@ -804,7 +897,129 @@ impl Window {
     /// A crib file chosen in the dialog: its name goes into the box and it is read, as the button Open does.
     pub fn choose_crib(&mut self, file: &Path) {
         self.file_text = file.display().to_string();
-        self.open();
+        self.request_open();
+    }
+
+    /// Opens the crib of the box, asking first when there are changes that are not saved.
+    pub fn request_open(&mut self) {
+        if self.dirty && self.file_path().is_some() {
+            self.pending = Some(Pending::Open {
+                file: self.file_text.clone(),
+            });
+        } else {
+            self.open();
+        }
+    }
+
+    /// Saves, asking first when the box names a file that is there and is not the one of the crib on screen.
+    pub fn request_save(&mut self) {
+        let other = self.file_text.trim() != self.home.trim()
+            && self.file_path().is_some_and(|f| f.exists());
+        if other {
+            self.pending = Some(Pending::Replace {
+                file: self.file_text.clone(),
+            });
+        } else {
+            self.save();
+        }
+    }
+
+    /// Puts the backup back, asking first when there are changes that are not saved.
+    pub fn request_restore(&mut self) {
+        if self.dirty && self.file_path().is_some() {
+            self.pending = Some(Pending::Restore {
+                file: self.file_text.clone(),
+            });
+        } else {
+            self.restore_backup();
+        }
+    }
+
+    /// Starts an empty crib, asking first when there are changes that are not saved.
+    pub fn request_new(&mut self) {
+        if self.dirty {
+            self.pending = Some(Pending::NewCrib);
+        } else {
+            self.new_crib();
+        }
+    }
+
+    /// Imports the table, asking first when there are changes that are not saved.
+    pub fn request_import(&mut self) {
+        if self.dirty {
+            self.pending = Some(Pending::Import);
+        } else {
+            self.import_csv();
+        }
+    }
+
+    /// Whether the window may close now; when there are changes that are not saved it asks and says no.
+    pub fn request_close(&mut self) -> bool {
+        if self.close_now || !self.dirty {
+            return true;
+        }
+        self.pending = Some(Pending::Close);
+        false
+    }
+
+    /// Asks before a tool is removed.
+    pub fn request_remove(&mut self, id: u32) {
+        match self.crib.get(id) {
+            Some(t) => {
+                self.pending = Some(Pending::Remove {
+                    id,
+                    name: t.name.clone(),
+                });
+            }
+            None => self.remove(id),
+        }
+    }
+
+    /// Does, or drops, what the open question is about. "Save" writes the crib on screen to its own file and goes on only when that worked.
+    pub fn answer(&mut self, answer: Answer) {
+        let Some(pending) = self.pending.take() else {
+            return;
+        };
+        if answer == Answer::Cancel {
+            if matches!(
+                pending,
+                Pending::Open { .. } | Pending::Restore { .. } | Pending::Replace { .. }
+            ) {
+                // the box names the crib on screen again, so that Save does not write it over the other file
+                self.file_text = self.home.clone();
+            }
+            return;
+        }
+        if answer == Answer::Save {
+            if !pending.offers_save() {
+                self.pending = Some(pending);
+                return;
+            }
+            self.file_text = self.home.clone();
+            self.save();
+            if self.dirty {
+                return;
+            }
+        }
+        match pending {
+            Pending::Open { file } => {
+                self.file_text = file;
+                self.open();
+            }
+            Pending::Restore { file } => {
+                self.file_text = file;
+                self.restore_backup();
+            }
+            Pending::NewCrib => self.new_crib(),
+            Pending::Import => self.import_csv(),
+            Pending::Close => self.close_now = true,
+            Pending::Remove { id, .. } => self.remove(id),
+            Pending::Replace { file } => {
+                self.file_text = file;
+                self.save();
+            }
+            Pending::ImportLoses { .. } => self.import_table(true),
+        }
     }
 
     /// A CSV table chosen in the dialog: its name goes into the box; nothing is imported until the person asks.
@@ -821,6 +1036,7 @@ impl Window {
         match self.read_crib(&file) {
             Ok((crib, text)) => {
                 self.seen = Some((file.clone(), text));
+                self.home = self.file_text.clone();
                 self.crib = crib;
                 self.forget_choice();
                 self.dirty = false;
@@ -877,6 +1093,7 @@ impl Window {
         match store::save(&self.crib, &file) {
             Ok(()) => {
                 self.seen = Some((file.clone(), store::to_json(&self.crib)));
+                self.home = self.file_text.clone();
                 self.dirty = false;
                 self.backup_pending = false;
                 self.status = Status::Saved {
@@ -907,6 +1124,7 @@ impl Window {
             Ok(tools) => match self.read_crib(&file) {
                 Ok((crib, text)) => {
                     self.seen = Some((file.clone(), text));
+                    self.home = self.file_text.clone();
                     self.crib = crib;
                     self.forget_choice();
                     self.dirty = false;
@@ -933,8 +1151,13 @@ impl Window {
         self.status = Status::NewCrib;
     }
 
-    /// Replaces the crib with the tools of a CSV table, with the errors of the library. The numbers that were given are still not given again.
+    /// Replaces the crib with the tools of a CSV table, with the errors of the library. The numbers that were given are still not given again. A table that would lose
+    /// what it has no column for is asked about first.
     pub fn import_csv(&mut self) {
+        self.import_table(false);
+    }
+
+    fn import_table(&mut self, lose_kept: bool) {
         let Some(file) = self.csv_path() else {
             self.status = Status::NeedFile;
             return;
@@ -948,6 +1171,13 @@ impl Window {
         };
         match csv::from_csv_limited(&text, self.settings.max_csv_rows) {
             Ok(mut crib) => {
+                let lost = crib.lost_by_a_table(&self.crib);
+                if !lost.is_empty() && !lose_kept {
+                    self.pending = Some(Pending::ImportLoses {
+                        tools: lost.join(", "),
+                    });
+                    return;
+                }
                 crib.next_id = crib.next_id.max(self.crib.next_id);
                 crib.keep_what_a_table_does_not_hold(&self.crib);
                 crib.extra = std::mem::take(&mut self.crib.extra);
@@ -999,6 +1229,7 @@ impl Window {
                     t.replacements.clone_from(&old.replacements);
                     t.replaced_count = old.replaced_count;
                     t.extra.clone_from(&old.extra);
+                    t.confirm_changed(old);
                 }
                 t
             }
@@ -1943,6 +2174,107 @@ mod tests {
         for s in SortKey::ALL {
             assert!(!s.msg().tr(Lang::It).is_empty());
         }
+    }
+
+    #[test]
+    fn nothing_that_is_not_saved_is_dropped_without_asking() {
+        let mut w = window("ask");
+        add(&mut w, "A", Kind::Drill, "0.8");
+        w.save();
+        let first = w.file_text.clone();
+        add(&mut w, "B", Kind::Drill, "0.9");
+        for ask in [
+            Window::request_open as fn(&mut Window),
+            Window::request_new,
+            Window::request_restore,
+            Window::request_import,
+        ] {
+            ask(&mut w);
+            assert!(w.pending.is_some());
+            w.answer(Answer::Cancel);
+            assert!(w.pending.is_none() && w.dirty);
+            assert_eq!(w.crib.tools.len(), 2);
+        }
+        assert!(!w.request_close());
+        w.answer(Answer::Cancel);
+        assert!(!w.close_now);
+        // removing asks too, saved or not
+        w.request_remove(2);
+        assert_eq!(w.crib.tools.len(), 2);
+        w.answer(Answer::Go);
+        assert_eq!(w.crib.tools.len(), 1);
+        // "save" writes the crib to its own file and then opens the other one
+        let other = w.data_dir.join("other.json");
+        store::save(&Crib::default(), &other).unwrap();
+        w.choose_crib(&other);
+        w.answer(Answer::Save);
+        assert!(w.crib.tools.is_empty() && !w.dirty);
+        assert_eq!(
+            store::load(Path::new(&first)).unwrap().tools.len(),
+            1,
+            "{:?}",
+            w.status
+        );
+        assert!(w.request_close());
+    }
+
+    #[test]
+    fn a_save_over_another_file_asks_and_a_failed_open_keeps_the_box() {
+        let mut w = window("other_file");
+        add(&mut w, "A", Kind::Drill, "0.8");
+        w.save();
+        let first = w.file_text.clone();
+        let other = w.data_dir.join("other.json");
+        std::fs::write(&other, "hello").unwrap();
+        w.file_text = other.display().to_string();
+        w.open();
+        assert!(w.status.is_problem());
+        assert_eq!(w.file_text, first);
+        w.file_text = other.display().to_string();
+        w.request_save();
+        assert!(matches!(&w.pending, Some(Pending::Replace { .. })));
+        w.answer(Answer::Cancel);
+        assert_eq!(w.file_text, first);
+        assert_eq!(std::fs::read_to_string(&other).unwrap(), "hello");
+        w.request_save();
+        assert!(w.pending.is_none());
+    }
+
+    #[test]
+    fn the_window_asks_before_an_import_loses_what_a_table_does_not_hold() {
+        let mut w = window("loses");
+        add(&mut w, "A", Kind::Drill, "0.8");
+        w.crib.tools[0].warn_percent = 80;
+        let mut other = Crib::default();
+        other.add(Tool::new("Renamed", Kind::Drill, 0.8)).unwrap();
+        w.csv_text = w.data_dir.join("in.csv").display().to_string();
+        std::fs::write(&w.csv_text, csv::to_csv(&other)).unwrap();
+        w.import_csv();
+        assert!(
+            matches!(&w.pending, Some(Pending::ImportLoses { tools }) if tools.contains("'A'"))
+        );
+        assert_eq!(w.crib.tools[0].name, "A");
+        w.answer(Answer::Go);
+        assert_eq!(w.crib.tools[0].name, "Renamed");
+    }
+
+    #[test]
+    fn a_value_typed_in_the_form_is_no_longer_marked_as_assumed() {
+        let mut w = window("assumed");
+        add(&mut w, "A", Kind::Drill, "0.8");
+        w.crib.tools[0]
+            .extra
+            .insert("assumed".into(), vec!["shank_mm", "material"].into());
+        w.edit(1);
+        w.draft.material = "HSS".into();
+        w.apply_draft();
+        assert_eq!(w.crib.tools[0].assumed(), ["shank_mm"]);
+        w.calc.take_tool(&w.crib.tools[0].clone());
+        assert_eq!(w.calc.tool_assumed, "shank_mm");
+        w.edit(1);
+        w.draft.shank_mm = "4".into();
+        w.apply_draft();
+        assert!(!w.crib.tools[0].extra.contains_key("assumed"));
     }
 
     #[test]

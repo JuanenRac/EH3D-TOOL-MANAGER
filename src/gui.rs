@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 //! The window itself (built with the `gui` feature): it draws the state of `window::Window` and passes on what the person does. Everything that can be decided without a screen is
-//! decided there, in code that is tested. The window has two pages: the table of the tools with its form, and the calculator of feeds and speeds.
+//! decided there, in code that is tested. The window has five pages: the tools with their form, the calculator of feeds and speeds, the 2D profile, the sheets and the check.
 
 use crate::browse::{self, Browser};
 use crate::calc::{
@@ -18,7 +18,9 @@ use crate::outline::Outline;
 use crate::pages::{parse_points, Verdict};
 use crate::settings::MIN_WINDOW;
 use crate::shot::{ShotRequest, ShotTheme, PATIENCE_FRAMES};
-use crate::window::{fmt_num, kind_msg, material_msg, wear_text, SortKey, Tab, WearFilter, Window};
+use crate::window::{
+    fmt_num, kind_msg, material_msg, wear_text, Answer, SortKey, Tab, WearFilter, Window,
+};
 use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, Stroke};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -273,16 +275,16 @@ impl App {
                 self.ask(Target::Crib);
             }
             if ui.button(Msg::Open.tr(lang)).clicked() {
-                self.win.open();
+                self.win.request_open();
             }
             if ui.button(Msg::Save.tr(lang)).clicked() {
-                self.win.save();
+                self.win.request_save();
             }
             if ui.button(Msg::RestoreBackup.tr(lang)).clicked() {
-                self.win.restore_backup();
+                self.win.request_restore();
             }
             if ui.button(Msg::NewCrib.tr(lang)).clicked() {
-                self.win.new_crib();
+                self.win.request_new();
             }
         });
         ui.horizontal(|ui| {
@@ -292,7 +294,7 @@ impl App {
                 self.ask(Target::Csv);
             }
             if ui.button(Msg::ImportCsv.tr(lang)).clicked() {
-                self.win.import_csv();
+                self.win.request_import();
             }
             if ui.button(Msg::ExportCsv.tr(lang)).clicked() {
                 self.win.export_csv();
@@ -387,7 +389,14 @@ impl App {
                     {
                         choose = Some(t.id);
                     }
-                    ui.label(t.name.as_str());
+                    let assumed = t.assumed();
+                    if assumed.is_empty() {
+                        ui.label(t.name.as_str());
+                    } else {
+                        let names = assumed.join(", ");
+                        ui.label(format!("{} *", t.name))
+                            .on_hover_text(fill(Msg::AssumedFields.tr(lang), &[names.as_str()]));
+                    }
                     ui.label(kind_msg(t.kind).tr(lang));
                     ui.label(fmt_num(t.diameter_mm));
                     ui.label(t.flutes.to_string());
@@ -417,7 +426,7 @@ impl App {
             self.win.edit(id);
         }
         if let Some(id) = remove {
-            self.win.remove(id);
+            self.win.request_remove(id);
         }
     }
 
@@ -433,6 +442,13 @@ impl App {
         };
         heading(ui, &title);
         ui.separator();
+        if let Some(t) = self.win.crib.get(self.win.draft.id) {
+            let names = t.assumed().join(", ");
+            if !names.is_empty() {
+                let text = fill(Msg::AssumedFields.tr(lang), &[names.as_str()]);
+                ui.label(egui::RichText::new(text).color(ACCENT));
+            }
+        }
         let d = &mut self.win.draft;
         egui::Grid::new("form").num_columns(4).show(ui, |ui| {
             text_field(ui, Msg::ColName.tr(lang), &mut d.name);
@@ -721,6 +737,13 @@ impl App {
 
     fn calc_page(&mut self, ui: &mut egui::Ui, lang: Lang) {
         self.calc_inputs(ui, lang);
+        if !self.win.calc.tool_assumed.is_empty() {
+            let text = fill(
+                Msg::AssumedFields.tr(lang),
+                &[self.win.calc.tool_assumed.as_str()],
+            );
+            ui.label(egui::RichText::new(text).color(ACCENT));
+        }
         ui.add_space(8.0);
         self.calc_result(ui, lang);
         ui.add_space(8.0);
@@ -751,7 +774,7 @@ impl App {
                 self.win.clear_profile();
             }
             if ui.button(Msg::Save.tr(lang)).clicked() {
-                self.win.save();
+                self.win.request_save();
             }
         });
         match parse_points(&self.win.pages.profile_text) {
@@ -806,7 +829,7 @@ impl App {
                 self.win.add_sheet();
             }
             if ui.button(Msg::Save.tr(lang)).clicked() {
-                self.win.save();
+                self.win.request_save();
             }
         });
     }
@@ -838,6 +861,37 @@ impl App {
         }
     }
 
+    /// The question about something that would lose data, above everything until it is answered.
+    fn question(&mut self, ctx: &egui::Context) {
+        let Some(pending) = self.win.pending.clone() else {
+            return;
+        };
+        let lang = self.win.lang;
+        let mut answer = None;
+        let modal = egui::Modal::new(egui::Id::new("question")).show(ctx, |ui| {
+            ui.set_max_width(420.0);
+            ui.label(pending.text(lang));
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if pending.offers_save() && ui.button(Msg::Save.tr(lang)).clicked() {
+                    answer = Some(Answer::Save);
+                }
+                if ui.button(pending.go().tr(lang)).clicked() {
+                    answer = Some(Answer::Go);
+                }
+                if ui.button(Msg::Cancel.tr(lang)).clicked() {
+                    answer = Some(Answer::Cancel);
+                }
+            });
+        });
+        if answer.is_none() && modal.should_close() {
+            answer = Some(Answer::Cancel);
+        }
+        if let Some(a) = answer {
+            self.win.answer(a);
+        }
+    }
+
     fn centre(&mut self, ui: &mut egui::Ui) {
         let lang = self.win.lang;
         egui::CentralPanel::default().show(ui, |ui| {
@@ -855,13 +909,22 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
-        if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S)) {
-            self.win.save();
+        if self.win.pending.is_none()
+            && ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::S))
+        {
+            self.win.request_save();
+        }
+        if ctx.input(|i| i.viewport().close_requested()) && !self.win.request_close() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
         }
         self.top_bar(ui);
         self.status_bar(ui);
         self.centre(ui);
         self.dialog_window(&ctx);
+        self.question(&ctx);
+        if self.win.close_now {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         self.shot_tick(&ctx);
     }
 }

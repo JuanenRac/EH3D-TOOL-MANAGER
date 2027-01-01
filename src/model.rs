@@ -94,6 +94,31 @@ pub struct Tool {
 }
 
 impl Tool {
+    /// The fields that hold a default of this program because nobody typed them (the key `assumed` of the tool).
+    pub fn assumed(&self) -> Vec<&str> {
+        self.extra
+            .get("assumed")
+            .and_then(|a| a.as_array())
+            .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+            .unwrap_or_default()
+    }
+
+    /// Takes out of `assumed` the fields whose value is not the one `before` had: somebody typed them.
+    pub fn confirm_changed(&mut self, before: &Tool) {
+        let changed = [
+            ("flutes", self.flutes != before.flutes),
+            ("shank_mm", self.shank_mm != before.shank_mm),
+            ("material", self.material != before.material),
+        ];
+        let Some(list) = self.extra.get_mut("assumed").and_then(|a| a.as_array_mut()) else {
+            return;
+        };
+        list.retain(|v| !changed.iter().any(|(n, c)| *c && v.as_str() == Some(*n)));
+        if list.is_empty() {
+            self.extra.remove("assumed");
+        }
+    }
+
     pub fn new(name: &str, kind: Kind, diameter_mm: f64) -> Tool {
         Tool {
             id: 0,
@@ -377,6 +402,14 @@ impl Crib {
             .any(|t| t.id != tool.id && t.name.eq_ignore_ascii_case(&tool.name))
         {
             return Err(format!("there is a tool called '{}' already", tool.name));
+        }
+        // a profile that fitted the tool must still fit it: it would be kept and then refused by whoever reads it
+        if matches!(crate::outline::get(&self.tools[at]), Ok(Some(_))) {
+            if let Err(e) = crate::outline::get(&tool) {
+                return Err(format!(
+                    "the 2D profile of the tool would not fit it any more ({e}); clear the profile first"
+                ));
+            }
         }
         self.tools[at] = tool;
         Ok(())
