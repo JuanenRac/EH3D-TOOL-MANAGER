@@ -702,7 +702,12 @@ fn the_command_line_wear_and_csv_round_trip_with_non_ascii_names() {
     let csv_out = cli(&["export-csv", f]);
     std::fs::write(&table, &csv_out.stdout).unwrap();
     assert!(cli(&["import-csv", b, t]).status.success());
-    assert_eq!(load(&back).unwrap(), load(&file).unwrap());
+    // a table has no column for which figures nobody typed
+    let mut expected = load(&file).unwrap();
+    for tool in &mut expected.tools {
+        assert!(tool.extra.remove("assumed").is_some());
+    }
+    assert_eq!(load(&back).unwrap(), expected);
     let missing = cli(&["import-csv", b, dir.join("none.csv").to_str().unwrap()]);
     assert_eq!(missing.status.code(), Some(1));
     let _ = std::fs::remove_dir_all(&dir);
