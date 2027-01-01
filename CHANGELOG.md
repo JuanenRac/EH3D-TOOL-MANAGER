@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.1] - Nothing lost without asking, and no guessed units or figures
+
+**Safety:** the window asks before it loses changes, a unit is never guessed, imports do not drop limits without saying so, and older backups are kept.
+
+**New:** pages for the 2D profile, the sheets and the check, and the `outline` command.
+
 ### Fixed
 
 - **The window asks before it loses something (fix):** closing it, opening another crib, starting a new one, restoring the backup or importing a table with changes that are not saved asks first, and offers to save where that makes sense; removing a tool, saving over another file that exists and an import that would lose limits, history or a profile ask too.
