@@ -246,6 +246,12 @@ pub fn feeds_speeds_traced(
     feeds_speeds_traced_at(tool, material, max_rpm, params, None)
 }
 
+/// Whether the material written in a tool is high speed steel (`HSS`, `HSS-E`, `HSS Co8`, `high speed steel`).
+fn is_high_speed_steel(material: &str) -> bool {
+    let m = material.trim().to_ascii_lowercase();
+    m.starts_with("hss") || m.starts_with("high speed steel") || m.starts_with("high-speed steel")
+}
+
 /// The cut and the numbers behind it, for a V-bit or an engraver that cuts to `depth_mm`: the diameter it works with is the width of the cut at that depth (see
 /// `v_bit_width_mm`, with the angle of the tool and the flat of `params`), at most the diameter of the tool and not under 0.01 mm. With `None` the diameter of the point
 /// is kept between `working_min_mm` and `working_max_mm`, as always. A depth for any other kind of tool is an error.
@@ -269,6 +275,13 @@ pub fn feeds_speeds_traced_at(
         ));
     }
     params.validate()?;
+    // the table of surface speeds is of carbide: high speed steel turns several times slower
+    if is_high_speed_steel(&tool.material) {
+        return Err(format!(
+            "the tool is of '{}': the cutting speeds of this calculator are for carbide, so no figure is given",
+            tool.material.trim()
+        ));
+    }
     // a V-bit or an engraver cuts at its widest only at the full depth: use the diameter at the point it works from
     let uses_point = matches!(tool.kind, Kind::VBit | Kind::Engraver);
     if depth_mm.is_some() && !uses_point {

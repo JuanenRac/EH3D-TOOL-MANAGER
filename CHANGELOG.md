@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A unit is never guessed (fix):** a LinuxCNC table without `--units` is refused, and so is `--units` that contradicts the header of an Excellon file.
+- **Defaults are not given to the catalog (fix):** the shank, the material and the flutes that nobody typed in `add` are marked as assumed and left out.
+- **High speed steel gets no feeds and speeds (fix):** the cutting speeds are for carbide.
+- **`import-csv` of the console does not give a removed number again (fix).**
+- **A crib that fails to open leaves the box on the crib that is shown (fix),** so Save does not write it over the other file.
+- **Saving through a symbolic link keeps the link (fix).**
+- **A change of documents only runs the tests (fix),** because they read those documents.
+
 ### Changed
 
 - **Pictures of the README:** taken again with the current window of the program.

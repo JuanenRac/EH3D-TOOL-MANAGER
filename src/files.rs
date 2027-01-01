@@ -107,6 +107,12 @@ pub fn read_text_limited(path: &Path, max_bytes: u64) -> Result<String, String> 
 /// Whether an existing file may be replaced is for the caller to decide before.
 pub fn write_atomic(file: &Path, bytes: &[u8]) -> Result<(), String> {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
+    // a link stays a link: the file it points to is the one that is replaced
+    let pointed = std::fs::symlink_metadata(file)
+        .is_ok_and(|m| m.file_type().is_symlink())
+        .then(|| std::fs::canonicalize(file).ok())
+        .flatten();
+    let file = pointed.as_deref().unwrap_or(file);
     let mut tmp = file.as_os_str().to_owned();
     tmp.push(format!(
         ".{}.{}.tmp",

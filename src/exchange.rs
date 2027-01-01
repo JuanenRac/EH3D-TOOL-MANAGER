@@ -101,6 +101,7 @@ pub enum Reason {
     NeedsKind,
     NeedsAngle,
     FileTooBig,
+    UnitsConflict,
 }
 
 impl Reason {
@@ -118,6 +119,7 @@ impl Reason {
             Reason::NeedsKind => plain(Msg::ExNeedsKind),
             Reason::NeedsAngle => plain(Msg::ExNeedsAngle),
             Reason::FileTooBig => plain(Msg::ExFileTooBig),
+            Reason::UnitsConflict => plain(Msg::ExUnitsConflict),
         }
     }
 }
@@ -203,7 +205,8 @@ pub fn read(text: &str, format: Format, options: &Options) -> Result<Parsed, Rea
 
 fn read_linuxcnc(text: &str, options: &Options) -> Result<Parsed, Reason> {
     let kind = options.kind.ok_or(Reason::NeedsKind)?;
-    let units = options.units.unwrap_or(Units::Mm);
+    // the format has no place for the unit and many tables are in inches: it is never guessed
+    let units = options.units.ok_or(Reason::NoUnits)?;
     let mut out = Parsed::default();
     for (i, raw) in text.lines().enumerate() {
         let line = i + 1;
@@ -276,6 +279,13 @@ fn read_excellon(text: &str, options: &Options) -> Result<Parsed, Reason> {
         } else if upper.starts_with('T') && upper.contains('C') {
             records.push((i + 1, line));
         }
+    }
+    if options
+        .units
+        .zip(units)
+        .is_some_and(|(said, header)| said != header)
+    {
+        return Err(Reason::UnitsConflict);
     }
     let units = options.units.or(units).ok_or(Reason::NoUnits)?;
     let mut out = Parsed::default();
@@ -577,7 +587,8 @@ pub fn to_catalog(
         // a shank thinner than half the tool is the default of the form that nobody changed, not a figure
         c.shank_mm = (cuts && !assumed(t, "shank_mm") && t.shank_mm * 2.0 >= t.diameter_mm)
             .then_some(t.shank_mm);
-        c.material = (!t.material.trim().is_empty()).then(|| t.material.trim().to_string());
+        c.material = (!assumed(t, "material") && !t.material.trim().is_empty())
+            .then(|| t.material.trim().to_string());
         match c.validate() {
             Ok(()) => tools.push(c),
             Err(e) => skipped.push((t.id, Reason::Invalid(e.reason))),
