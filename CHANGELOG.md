@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The test of the explanation of the calculator expects no feed for a drill.
 - **An import does not lose limits without saying so (fix):** `import-csv` of the console writes nothing when the limit of metres, the warning, the history or the profile of a tool would be lost because no row has its number and name; `--lose-kept` says that it is wanted.
 - `show` names the values of a tool that are defaults nobody typed, and `check` without a list of needs warns of worn tools.
 - Keys of the crib document this program does not know are kept when it is saved (fix).

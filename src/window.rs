@@ -1721,7 +1721,9 @@ mod tests {
             "{lines:?}"
         );
         assert!(lines.iter().any(|l| l.starts_with("speed = surface speed")));
-        assert!(lines.iter().any(|l| l.starts_with("feed = ")));
+        // a drill does not move sideways: it has a plunge and no feed
+        assert!(!lines.iter().any(|l| l.starts_with("feed = ")), "{lines:?}");
+        assert!(lines.iter().any(|l| l.starts_with("plunge = speed")));
         assert!(lines.iter().any(|l| l.contains("goes through in one pass")));
     }
 
