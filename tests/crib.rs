@@ -720,6 +720,10 @@ fn the_calc_command_says_when_the_spindle_limits_the_speed() {
         free.starts_with("31831 rpm") && !free.contains("limits"),
         "{free}"
     );
+    assert!(
+        free.contains("plunge") && !free.contains("feed"),
+        "a drill has no feed: {free}"
+    );
     let slow = text(&cli(&["calc", "drill", "1", "fr4", "20000"]).stdout);
     assert!(
         slow.starts_with("20000 rpm") && slow.contains("the spindle limits the speed"),

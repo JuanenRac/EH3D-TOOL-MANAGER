@@ -336,6 +336,8 @@ pub struct Crib {
     pub sheets: Vec<Sheet>,
     /// The number the next sheet gets at least (0 until the crib has had a sheet).
     pub next_sheet_id: u32,
+    /// The keys of the document this program does not know, kept as they came.
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl Crib {
@@ -514,6 +516,27 @@ impl Crib {
                 tool.extra.clone_from(&old.extra);
             }
         }
+    }
+
+    /// The tools of `before` that hold something a table has no column for and that no tool of this crib takes over, because none has both its number and its name.
+    /// Each is named `number 'name'`.
+    pub fn lost_by_a_table(&self, before: &Crib) -> Vec<String> {
+        before
+            .tools
+            .iter()
+            .filter(|old| {
+                old.max_meters > 0.0
+                    || old.warn_percent != 0
+                    || !old.replacements.is_empty()
+                    || old.extra.keys().any(|k| k != "assumed")
+            })
+            .filter(|old| {
+                !self
+                    .get(old.id)
+                    .is_some_and(|t| t.name.eq_ignore_ascii_case(&old.name))
+            })
+            .map(|old| format!("{} '{}'", old.id, old.name))
+            .collect()
     }
 
     /// The tools that a list shows: only the kind and the worn ones when asked, in the order asked (ties go by number, so the order never changes between two runs).

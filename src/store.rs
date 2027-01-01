@@ -99,6 +99,11 @@ pub fn to_json(crib: &Crib) -> String {
         document["next_sheet_id"] = json!(crib.next_sheet_id);
         document["sheets"] = Value::Array(sheets);
     }
+    if let Some(object) = document.as_object_mut() {
+        for (key, value) in &crib.extra {
+            object.entry(key.clone()).or_insert_with(|| value.clone());
+        }
+    }
     serde_json::to_string_pretty(&document).unwrap_or_default() + "\n"
 }
 
@@ -230,6 +235,20 @@ pub fn from_json(text: &str) -> Result<Crib, String> {
         ));
     }
     let mut crib = Crib::default();
+    if let Some(object) = v.as_object() {
+        const ROOT_KEYS: [&str; 5] = [
+            "schema_version",
+            "next_id",
+            "tools",
+            "sheets",
+            "next_sheet_id",
+        ];
+        crib.extra = object
+            .iter()
+            .filter(|(key, _)| !ROOT_KEYS.contains(&key.as_str()))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
+    }
     for (i, item) in list.iter().enumerate() {
         let fail = |e: String| format!("tool {}: {e}", i + 1);
         let name = item

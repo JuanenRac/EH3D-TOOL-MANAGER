@@ -36,6 +36,7 @@ const HELP: &str = "eh3d-tools: the tool crib of the EH3D Fabrication Suite
   eh3d-tools stats FILE.json                what the tools add up to, by kind
   eh3d-tools export-csv FILE.json
   eh3d-tools import-csv FILE.json TABLE.csv            the tools of the table replace the tools; the sheets of the crib stay
+                                                       (refused if limits or history of a tool would be lost, unless --lose-kept)
   eh3d-tools export-tools FILE.json FORMAT [--units mm|in] [--out NEWFILE]   the tools as a linuxcnc tool table, an excellon tool list (drills) or phoenix-cnc-tools.txt (phoenix)
   eh3d-tools import-tools FILE.json FORMAT TABLE [--kind KIND] [--angle DEG] [--units mm|in]   add the tools of such a file (none is replaced; linuxcnc and phoenix need --kind)
   eh3d-tools catalog-export FILE.json CATALOG.json   add the tools of the crib to a common catalog of the suite (made when it is not there)
@@ -129,12 +130,25 @@ fn detail(t: &Tool) -> String {
             ));
         }
     }
+    let assumed = t
+        .extra
+        .get("assumed")
+        .and_then(|v| v.as_array())
+        .map(|list| {
+            list.iter()
+                .filter_map(|v| v.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .filter(|names| !names.is_empty())
+        .map(|names| format!("\n  assumed     {names} (defaults nobody typed, check them)"))
+        .unwrap_or_default();
     let angle = t
         .tip_angle_deg
         .map(|a| format!("  tip angle   {a} degrees\n"))
         .unwrap_or_default();
     format!(
-        "tool {}: {}\n  kind        {}\n  diameter    {} mm\n  flutes      {}\n  length      {} mm\n{angle}  shank       {} mm\n  material    {}\n  used        {:.1} h, {:.1} m, {} holes\n  hour limit  {hours}\n  hole limit  {holes}{life}\n  wear        {}",
+        "tool {}: {}\n  kind        {}\n  diameter    {} mm\n  flutes      {}\n  length      {} mm\n{angle}  shank       {} mm\n  material    {}\n  used        {:.1} h, {:.1} m, {} holes\n  hour limit  {hours}\n  hole limit  {holes}{life}\n  wear        {}{assumed}",
         t.id,
         t.name,
         t.kind.key(),
@@ -715,6 +729,13 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "import-csv" => {
+            let lose = match args.iter().position(|a| a == "--lose-kept") {
+                Some(at) => {
+                    args.remove(at);
+                    true
+                }
+                None => false,
+            };
             need(&args, 2, "a crib file and a CSV table")?;
             cli_args::finish(&args, 2)?;
             let text = files::read_text_limited(Path::new(&args[1]), files::mib(max_mib()?))?;
@@ -725,7 +746,15 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if let Ok(before) = store::load_with_limit(target, max_mib()?) {
                 // a number that was given and taken out is not given again
                 crib.next_id = crib.next_id.max(before.next_id);
+                let lost = crib.lost_by_a_table(&before);
+                if !lost.is_empty() && !lose {
+                    return Err(format!(
+                        "nothing written: the limit of metres, the warning, the history or the profile of {} would be lost, because no row has that number and name; correct the table, or give --lose-kept",
+                        lost.join(", ")
+                    ));
+                }
                 crib.keep_what_a_table_does_not_hold(&before);
+                crib.extra = before.extra;
                 crib.sheets = before.sheets;
                 crib.next_sheet_id = before.next_sheet_id;
             }
@@ -1000,11 +1029,18 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .v_width_mm
                 .map(|w| format!(", V-bit cut width {w:.4} mm"))
                 .unwrap_or_default();
+            // a drill does not move sideways: a feed beside the plunge would be typed in its place
+            let moves = if t.kind == Kind::Drill {
+                format!("plunge {} mm/min", c.plunge_mm_min)
+            } else {
+                format!(
+                    "feed {} mm/min, plunge {} mm/min",
+                    c.feed_mm_min, c.plunge_mm_min
+                )
+            };
             println!(
-                "{} rpm, feed {} mm/min, plunge {} mm/min, pass {} mm{}{}{}",
+                "{} rpm, {moves}, pass {} mm{}{}{}",
                 c.rpm,
-                c.feed_mm_min,
-                c.plunge_mm_min,
                 c.pass_depth_mm,
                 if c.rpm_limited {
                     " (the spindle limits the speed)"

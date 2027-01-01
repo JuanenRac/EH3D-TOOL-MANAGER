@@ -177,6 +177,15 @@ pub fn check(crib: &Crib, needs: &[Need], tolerance_mm: f64) -> Report {
             ));
         }
     }
+    // with no list of needs nobody else would say that a tool is worn out
+    if needs.is_empty() {
+        for t in crib.tools.iter().filter(|t| t.wear() == Wear::Replace) {
+            r.warnings.push(format!(
+                "the tool {} '{}' reached a wear limit and is to be replaced",
+                t.id, t.name
+            ));
+        }
+    }
     for need in needs {
         let at = format!("need on row {}", need.row);
         match need.kind {

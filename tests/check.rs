@@ -86,6 +86,14 @@ fn a_tool_to_replace_is_a_warning_and_the_tolerance_is_the_one_given() {
 }
 
 #[test]
+fn a_check_with_no_list_of_needs_still_says_that_a_tool_is_worn_out() {
+    let r = check(&shop(), &[], 0.01);
+    assert!(r.passed(), "{}", r.text());
+    assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
+    assert!(r.warnings[0].contains("old bit"), "{:?}", r.warnings);
+}
+
+#[test]
 fn a_crib_that_does_not_agree_with_itself_does_not_pass() {
     // a sheet with no kerf of its own needs a laser tool to take it from
     let mut c = Crib::default();
@@ -222,6 +230,11 @@ fn the_sheet_commands_add_list_export_import_and_remove_and_leave_the_tools_alon
     let c = crib.to_str().unwrap();
     assert_eq!(run(&d, &["init", c]).0, 0);
     assert_eq!(run(&d, &["add", c, "beam", "laser", "0.05"]).0, 0);
+    let (_, shown, _) = run(&d, &["show", c, "1"]);
+    assert!(
+        shown.contains("assumed     shank_mm, material, flutes"),
+        "{shown}"
+    );
     let (code, out, err) = run(
         &d,
         &[

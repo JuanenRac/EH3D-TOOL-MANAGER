@@ -583,9 +583,12 @@ impl App {
                 ui.label(egui::RichText::new(Msg::ResRpm.tr(lang)).color(DIM));
                 ui.label(format!("{} rpm", fmt_num(cut.rpm)));
                 ui.end_row();
-                ui.label(egui::RichText::new(Msg::ResFeed.tr(lang)).color(DIM));
-                ui.label(format!("{} mm/min", fmt_num(cut.feed_mm_min)));
-                ui.end_row();
+                // a drill does not move sideways: it has a plunge and no feed
+                if calculation.trace.kind != crate::model::Kind::Drill {
+                    ui.label(egui::RichText::new(Msg::ResFeed.tr(lang)).color(DIM));
+                    ui.label(format!("{} mm/min", fmt_num(cut.feed_mm_min)));
+                    ui.end_row();
+                }
                 ui.label(egui::RichText::new(Msg::ResPlunge.tr(lang)).color(DIM));
                 ui.label(format!("{} mm/min", fmt_num(cut.plunge_mm_min)));
                 ui.end_row();
