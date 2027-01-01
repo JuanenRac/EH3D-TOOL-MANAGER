@@ -868,7 +868,7 @@ impl App {
         };
         let lang = self.win.lang;
         let mut answer = None;
-        let modal = egui::Modal::new(egui::Id::new("question")).show(ctx, |ui| {
+        let modal = egui::Modal::new(egui::Id::unique("question")).show(ctx, |ui| {
             ui.set_max_width(420.0);
             ui.label(pending.text(lang));
             ui.add_space(8.0);

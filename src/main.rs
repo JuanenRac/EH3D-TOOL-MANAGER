@@ -311,6 +311,12 @@ fn language() -> Result<Lang, String> {
         .unwrap_or_else(Lang::from_env))
 }
 
+/// The same language for the messages of the link to the server, whose library has its own list.
+fn server_language() -> Result<eh3d_serverclient::Lang, String> {
+    let code = language()?.code();
+    Ok(eh3d_serverclient::Lang::from_tag(code).unwrap_or(eh3d_serverclient::Lang::En))
+}
+
 /// A reason that stops a whole table: what the person has to add ends with the code 2.
 fn refused(file: &str, reason: &exchange::Reason, lang: Lang) -> String {
     use exchange::Reason;
@@ -425,7 +431,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 &name,
                 store::to_json(&crib).as_bytes(),
                 sync::read_base(file).as_ref(),
-                language()?,
+                server_language()?,
             )?;
             sync::write_base(
                 file,
@@ -452,7 +458,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             cli_args::finish(&args, 1)?;
             let file = Path::new(&args[0]);
             let mut client = server::connect(link()?);
-            let got = sync::pull(&mut client, &name, language()?)?;
+            let got = sync::pull(&mut client, &name, server_language()?)?;
             let crib = store::from_json(&got.text).map_err(|e| {
                 format!(
                     "revision {} of '{}' is not a crib: {e}",
@@ -500,7 +506,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .unwrap_or_else(|| sync::DEFAULT_NAME.to_string());
             cli_args::finish(&args, 0)?;
             let mut client = server::connect(link()?);
-            let revisions = sync::history(&mut client, &name, language()?)?;
+            let revisions = sync::history(&mut client, &name, server_language()?)?;
             if revisions.is_empty() {
                 println!("the project '{}' has no revision yet", name.trim());
             }
