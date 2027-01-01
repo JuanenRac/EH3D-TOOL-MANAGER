@@ -16,8 +16,102 @@ use std::process::Command;
 fn options(kind: Kind) -> Options {
     Options {
         kind: Some(kind),
+        units: Some(Units::Mm),
         ..Options::default()
     }
+}
+
+#[test]
+fn a_unit_is_never_guessed_and_a_contradiction_with_the_header_is_refused() {
+    let no_units = Options {
+        kind: Some(Kind::EndMill),
+        ..Options::default()
+    };
+    assert_eq!(
+        read("T1 P1 D0.125", Format::LinuxCnc, &no_units).unwrap_err(),
+        Reason::NoUnits
+    );
+    let inch = Options {
+        units: Some(Units::Inch),
+        ..Options::default()
+    };
+    assert_eq!(
+        read("M48\nMETRIC\nT1C0.800\n%\n", Format::Excellon, &inch).unwrap_err(),
+        Reason::UnitsConflict
+    );
+}
+
+#[test]
+fn a_material_nobody_wrote_is_not_given_to_the_catalog() {
+    let mut mine = Crib::default();
+    let mut tool = Tool::new("typed", Kind::EndMill, 2.0);
+    tool.extra.insert(
+        "assumed".into(),
+        serde_json::json!(["shank_mm", "material", "flutes"]),
+    );
+    mine.add(tool).unwrap();
+    let mut catalog = empty_catalog();
+    to_catalog(&mine, &mut catalog).unwrap();
+    assert_eq!(catalog.tools[0].material, None);
+    assert_eq!(catalog.tools[0].flutes, None);
+}
+
+#[test]
+fn a_number_that_was_taken_out_is_not_given_again_after_an_import_of_the_console() {
+    let dir = std::env::temp_dir().join(format!("eh3d-tools-numbers-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_eh3d-tools"))
+            .args(args)
+            .current_dir(&dir)
+            .env("EH3D_TOOLS_DIR", &dir)
+            .output()
+            .unwrap();
+        (
+            out.status.code(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    };
+    assert_eq!(run(&["init", "crib.json"]).0, Some(0));
+    for name in ["a", "b", "c"] {
+        assert_eq!(run(&["add", "crib.json", name, "drill", "1"]).0, Some(0));
+    }
+    assert_eq!(run(&["remove", "crib.json", "3"]).0, Some(0));
+    let table = run(&["export-csv", "crib.json"]).1;
+    std::fs::write(dir.join("t.csv"), table).unwrap();
+    assert_eq!(run(&["import-csv", "crib.json", "t.csv"]).0, Some(0));
+    let (code, out) = run(&["add", "crib.json", "d", "drill", "1"]);
+    assert_eq!(code, Some(0));
+    assert!(out.contains("tool 4 added"), "{out}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn high_speed_steel_gets_no_figure_of_carbide() {
+    use eh3d_tool_manager::calc::{feeds_speeds_with, CalcParams, Material};
+    let mut tool = Tool::new("h", Kind::EndMill, 3.0);
+    tool.material = "HSS".into();
+    let refused = feeds_speeds_with(&tool, Material::Fr4, 24_000.0, &CalcParams::default());
+    assert!(refused.unwrap_err().contains("carbide"));
+}
+
+#[cfg(unix)]
+#[test]
+fn writing_through_a_link_keeps_the_link() {
+    let dir = std::env::temp_dir().join(format!("eh3d-tools-link-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (real, link) = (dir.join("real.json"), dir.join("link.json"));
+    std::fs::write(&real, "old").unwrap();
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    eh3d_tool_manager::files::write_atomic(&link, b"new").unwrap();
+    assert!(std::fs::symlink_metadata(&link)
+        .unwrap()
+        .file_type()
+        .is_symlink());
+    assert_eq!(std::fs::read_to_string(&real).unwrap(), "new");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 fn crib() -> Crib {
@@ -249,6 +343,7 @@ fn every_reason_is_said_in_the_eight_languages() {
         Reason::NeedsKind,
         Reason::NeedsAngle,
         Reason::FileTooBig,
+        Reason::UnitsConflict,
     ];
     for reason in reasons {
         let english = reason.text(Lang::En);

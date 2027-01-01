@@ -455,6 +455,8 @@ pub struct CalcState {
     pub material: Material,
     pub max_rpm: String,
     pub params: CalcParams,
+    /// The material the tool taken from the crib is made of; blank when none was taken or the crib does not say.
+    pub tool_material: String,
 }
 
 /// A cut with the numbers behind it.
@@ -477,15 +479,17 @@ impl CalcState {
             material: Material::Fr4,
             max_rpm: fmt_num(settings.default_max_rpm),
             params: settings.params,
+            tool_material: String::new(),
         }
     }
 
-    /// Takes the kind, the diameter, the flutes and the angle of a tool of the crib.
+    /// Takes the kind, the diameter, the flutes, the angle and the material of a tool of the crib.
     pub fn take_tool(&mut self, t: &Tool) {
         self.kind = t.kind;
         self.diameter_mm = t.diameter_mm.to_string();
         self.flutes = t.flutes.to_string();
         self.tip_angle_deg = t.tip_angle_deg.map(|a| a.to_string()).unwrap_or_default();
+        self.tool_material = t.material.clone();
     }
 
     /// The cut, or the reason there is none (the message of the library).
@@ -497,6 +501,9 @@ impl CalcState {
         );
         t.flutes = flutes_of(&self.flutes)?;
         t.tip_angle_deg = angle_of(&self.tip_angle_deg)?;
+        if !self.tool_material.trim().is_empty() {
+            t.material = self.tool_material.clone();
+        }
         let max_rpm = number("max_rpm", &self.max_rpm, None)?;
         // the depth is for a V-bit or an engraver: for any other kind the text is not looked at
         let depth = if matches!(self.kind, Kind::VBit | Kind::Engraver)
@@ -817,7 +824,13 @@ impl Window {
                     tools: self.crib.tools.len(),
                 };
             }
-            Err(e) => self.fail(e),
+            Err(e) => {
+                // the crib on screen is still the one of the file before: the box says it again, so that Save does not write it over the other file
+                if let Some((shown, _)) = &self.seen {
+                    self.file_text = shown.display().to_string();
+                }
+                self.fail(e);
+            }
         }
     }
 

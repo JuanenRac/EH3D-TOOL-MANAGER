@@ -303,7 +303,7 @@ fn refused(file: &str, reason: &exchange::Reason, lang: Lang) -> String {
     use exchange::Reason;
     let usage = matches!(
         reason,
-        Reason::NoUnits | Reason::NeedsKind | Reason::NeedsAngle
+        Reason::NoUnits | Reason::UnitsConflict | Reason::NeedsKind | Reason::NeedsAngle
     );
     format!(
         "{file}: {}{}",
@@ -527,6 +527,12 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .parse::<f64>()
                 .map_err(|_| format!("the diameter '{}' is not a number", args[3]))?;
             let mut t = Tool::new(&args[1], Kind::parse(&args[2])?, diameter);
+            // what nobody typed is a default of this program, and is not given to the catalog as a figure
+            let mut assumed = vec!["shank_mm", "material"];
+            if flutes.is_none() {
+                assumed.push("flutes");
+            }
+            t.extra.insert("assumed".into(), assumed.into());
             if let Some(f) = flutes {
                 t.flutes = u32::try_from(f).map_err(|_| format!("--flutes {f} is too large"))?;
             }
@@ -717,6 +723,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let target = Path::new(&args[0]);
             let _held = editing(target)?;
             if let Ok(before) = store::load_with_limit(target, max_mib()?) {
+                // a number that was given and taken out is not given again
+                crib.next_id = crib.next_id.max(before.next_id);
                 crib.keep_what_a_table_does_not_hold(&before);
                 crib.sheets = before.sheets;
                 crib.next_sheet_id = before.next_sheet_id;
