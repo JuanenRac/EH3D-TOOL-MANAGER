@@ -840,3 +840,73 @@ fn the_keys_of_the_link_in_tools_cfg_have_their_ranges_and_the_status_hides_the_
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn two_projects_with_the_same_name_are_not_chosen_between() {
+    let (address, handle) = sequence_server(vec![(
+        "200 OK",
+        "[{\"id\":\"p-1\",\"name\":\"tool-crib\",\"head\":1},{\"id\":\"p-2\",\"name\":\"tool-crib\",\"head\":4}]"
+            .into(),
+    )]);
+    let dir = linked_dir("twins", &address);
+    let (ok, _, err) = tools_in(&dir, &["history"]);
+    handle.join().unwrap();
+    assert!(
+        !ok && err.contains("2 projects called 'tool-crib'"),
+        "{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_damaged_crib_is_a_failure_of_the_work_and_a_list_names_what_nobody_typed() {
+    let dir = std::env::temp_dir().join(format!("eh3d_tools_damaged_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // the reason holds words that mark a wrong use of the command line
+    let bad = dir.join("bad.json");
+    std::fs::write(
+        &bad,
+        r#"{"tools":[{"id":1,"name":"a","kind":"saw","diameter_mm":1}]}"#,
+    )
+    .unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-tools"))
+        .args(["list", bad.to_str().unwrap()])
+        .env("EH3D_TOOLS_DIR", &dir)
+        .output()
+        .expect("the program runs");
+    let err = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(1), "{err}");
+    assert!(err.contains("crib_invalid: "), "{err}");
+
+    let file = crib_file(&dir, &[]);
+    let (ok, _, err) = tools_in(&dir, &["add", &file, "typed", "drill", "0.8"]);
+    assert!(ok, "{err}");
+    let (ok, out, _) = tools_in(&dir, &["list", &file]);
+    assert!(
+        ok && out.contains("assumed: shank_mm, material, flutes"),
+        "{out}"
+    );
+    let (ok, _, err) = tools_in(&dir, &["export-tools", &file, "linuxcnc"]);
+    assert!(
+        ok && err.contains("kind") && err.contains("flutes") && !err.contains("max_holes"),
+        "{err}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_change_of_diameter_does_not_leave_a_profile_that_no_longer_fits() {
+    let mut crib = Crib::default();
+    let id = crib.add(drill("with a profile")).unwrap();
+    let mut t = crib.get(id).unwrap().clone();
+    let shape = eh3d_tool_manager::outline::default_for(&t).unwrap();
+    eh3d_tool_manager::outline::set(&mut t, &shape).unwrap();
+    crib.update(t).unwrap();
+    let mut wider = crib.get(id).unwrap().clone();
+    wider.diameter_mm *= 2.0;
+    let why = crib.update(wider.clone()).unwrap_err();
+    assert!(why.contains("profile"), "{why}");
+    eh3d_tool_manager::outline::clear(&mut wider);
+    crib.update(wider).unwrap();
+}

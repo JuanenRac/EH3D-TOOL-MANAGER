@@ -19,12 +19,12 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
   <img src="https://img.shields.io/badge/Version-0.2.0-0f6cbd.svg" alt="Version">
-  <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
+  <img src="https://img.shields.io/badge/Maturity-functional-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-tools`），有 345 个在电脑上运行的测试：管理刀具的几何尺寸和磨损，以 JSON 或 CSV 存储，并按材料计算起始进给和转速。窗口（`eh3d-tools-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-tools`），有 353 个在电脑上运行的测试：管理刀具的几何尺寸和磨损，以 JSON 或 CSV 存储，并按材料计算起始进给和转速。窗口（`eh3d-tools-gui`，用 `gui` 特性构建）已编写，其逻辑已测试，但尚未在屏幕上看过；没有在机器上试过任何东西，也没有用大量真实文件验证过。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.2.0` |
 | 成熟度 | 脚手架 |
-| 测试 | 345 |
+| 测试 | 353 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 管理刀具的几何尺寸和磨损，以 JSON 或 CSV 存储，并按材料计算起始进给和转速；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-tools` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 345 个测试通过（`cargo test` + `cargo test --features common-machining`），包含正常情况、边界情况和损坏的输入，以及模拟的作业班次（非数字的报告、已不存在的刀具、失败的保存、中途被截断的刀库文件）及其恢复。 |
+| 测试 | 🟡 | 353 个测试通过（`cargo test` + `cargo test --features common-machining`），包含正常情况、边界情况和损坏的输入，以及模拟的作业班次（非数字的报告、已不存在的刀具、失败的保存、中途被截断的刀库文件）及其恢复。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-tools-gui`）：一个可用与命令行相同的检查添加、修改和移除刀具的表格、筛选和搜索、带库错误信息的 CSV 导入导出，以及显示公式和条件的进给与转速计算器；其逻辑已测试，但尚未在屏幕上看过。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
@@ -103,7 +103,7 @@ EH3D-TOOL-MANAGER 是 EH3D Fabrication Suite 的一个程序。它以库、命�
 * **没有 unsafe 代码：** 库和程序中都有 `#![forbid(unsafe_code)]`。
 * **更可靠的刀具库：** 已移除刀具的编号不会再次分配（刀具库保存 `next_id`），不是整数的 id 会如实说明，CSV 拒绝闭合引号之后的文字，以公式形式开头的文字（`=`、`+`、`-`、`@`）按文本写出以免电子表格执行，材料有长度上限，`--holes` 必须是整数，未知选项会报错，`calc` 会说明 V 形刀或雕刻刀的结果只是起点。
 * **V 形刀的切削宽度：** `eh3d-tools vbit --depth MM [--angle 度] [--flat MM]` 计算 `2 x 深度 x tan(角度 / 2) + 平头宽度`（60 度的刀在 0.5 mm 深度下得到 0.5774 mm，再加上 0.1 mm 的平头 = 0.6774 mm）；角度为 10 到 170 度，深度为 0 到 100 mm，平头为 0 到 5 mm，未给出的值取自 `tools.cfg`。`calc --depth MM` 把这个宽度作为 V 形刀或雕刻刀在进给与转速计算中使用的直径，窗口的计算器有深度输入栏，显示切削宽度以及带数值的公式；没有深度时数值与以往相同。
-* **恢复上一份备份：** `eh3d-tools restore FILE.json` 在确认备份可读之后，用 `FILE.json.bak`（上一次保存留下的备份）替换该文件，被替换的文件保留为 `FILE.json.damaged`，并警告在该备份之后保存的内容不在其中；窗口里有同样功能的“恢复备份”按钮。绝不会自动恢复。
+* **恢复上一份备份：** `eh3d-tools restore FILE.json` 在确认备份可读之后，用 `FILE.json.bak`（上一次保存留下的备份）替换该文件，被替换的文件保留为 `FILE.json.damaged`，并警告在该备份之后保存的内容不在其中；窗口里有同样功能的“恢复备份”按钮。绝不会自动恢复。再前一份备份保留为 `FILE.json.bak.1`；备份写不进去时，什么都不保存。
 * **列表、单个刀具的完整信息、更换、移除和汇总：** `eh3d-tools list FILE.json [--kind 类型] [--worn] [--sort id|name|wear]` 只显示某一类型或只显示已磨损的刀具，可按编号、按名称或按磨损程度从高到低排序（没有匹配时显示 `no tool matches`）；`show FILE.json ID` 打印刀具的全部数值以及距各上限还剩多少；`replace FILE.json ID` 用新刀具替换已磨损的刀具（计数器归零，其余保持不变，之前的文件保存为 `.bak`）；`remove FILE.json ID` 取出一把刀具（其编号不会再次分配）；`stats FILE.json` 按类型汇总刀具数、小时、米数、孔数和需更换的刀具数。每一项都是库中的函数（`Crib::select`、`Tool::remaining`、`Crib::replace_tool`、`Crib::summary`）。
 * **模板薄板、刀库检查和切削档案：** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` 在刀具旁保存一块薄板（材料、厚度、每个开孔每侧缩小多少、光束的切缝，以及开孔的最小长宽比和最小面积比，0 表示不限）；`list-sheets`、`remove-sheet`、`export-sheets-csv` 和 `import-sheets-csv` 用于管理。刀具表保持原有的列且不含薄板，因此读取它的程序照旧读取；薄板有自己的表，其 `kind` 始终是 `sheet`，含薄板的刀库以格式 2 写出，只认识格式 1 的程序会拒绝它，而不是丢掉薄板。`check FILE.json [--needs TABLE.csv]` 检查作业所需的每把刀具（按名称和直径）和每块薄板（按名称和厚度）（以列为 `name,kind,size_mm` 的表写出）是否在刀库中，以及刀库自身是否一致；未通过时以退出码 1 结束（未通过或文件无法读取）；所问内容有误时以 2 结束。`tools.cfg` 的 `max_csv_rows` 和 `check_tolerance_mm` 限定表格和尺寸，错误的行以行号指出。`profile FILE.json ID MATERIAL_ID` 在使用 `--features common-machining` 构建时，从 EH3D-COMMON 的加工数据库读取某材料中刀具的起点，并首先说明这些数值未在机器上试过。 没有任何行的需求表不能算通过：`check` 输出 `CHECK=INCONCLUSIVE` 并以 1 结束；在 `tools.cfg` 中写 `inconclusive_exit_zero = yes` 可让它以 0 结束，输出仍会说明。
 * 窗口为所选刀具提供 2D 轮廓页面（按半径和高度的点输入，或使用该类型的形状，边输入边绘制），另有钢网片材页面和刀具库检查页面；命令 `outline FILE.json ID` 显示、写入（`--points`、`--default`）或删除（`--clear`）同一轮廓。轮廓是某人写下的图形或某类刀具的形状，并非对刀具的测量，且尚无人在屏幕上查看过这些页面。
@@ -184,7 +184,7 @@ cargo run --release --features gui --bin eh3d-tools-gui -- --shot screen.png --o
 
 ## 🧪 测试
 
-测试套件有 345 个测试（`cargo test` + `cargo test --features common-machining`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
+测试套件有 353 个测试（`cargo test` + `cargo test --features common-machining`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` （也包括 `--features gui`） 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 

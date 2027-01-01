@@ -391,14 +391,24 @@ pub fn keep_previous(file: &Path) -> Result<Option<std::path::PathBuf>, String> 
         ".damaged"
     };
     let kept = beside(file, suffix);
-    std::fs::copy(file, &kept).map_err(|e| format!("{}: {e}", kept.display()))?;
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    // the backup before this one stays as `<file>.bak.1`: two saves after a mistake do not leave the mistake in every copy
+    if suffix == ".bak" {
+        if let Ok(older) = std::fs::read(&kept) {
+            if older != bytes {
+                files::write_atomic(&beside(file, ".bak.1"), &older)?;
+            }
+        }
+    }
+    files::write_atomic(&kept, &bytes)?;
     Ok(Some(kept))
 }
 
 /// Writes the crib to a temporary file beside the real one and renames it over the real one, so that a cut or a full disk leaves the old crib whole.
-/// The file that was there before is kept beside it as `keep_previous` says (best effort: a copy that fails does not stop the save).
+/// The file that was there before is kept beside it as `keep_previous` says; when that copy cannot be written nothing is saved, so that there is never a save without its backup.
 pub fn save(crib: &Crib, file: &Path) -> Result<(), String> {
-    let _ = keep_previous(file);
+    keep_previous(file)
+        .map_err(|e| format!("nothing saved: the backup could not be written: {e}"))?;
     files::write_atomic(file, to_json(crib).as_bytes())
 }
 
@@ -424,7 +434,9 @@ pub fn restore_from_backup(file: &Path, max_mib: u64) -> Result<usize, String> {
 
 /// The crib of a file that is not larger than `max_mib` MiB (`max_file_mib` of `tools.cfg`).
 pub fn load_with_limit(file: &Path, max_mib: u64) -> Result<Crib, String> {
-    from_json(&files::read_text_limited(file, files::mib(max_mib))?)
+    let text = files::read_text_limited(file, files::mib(max_mib))?;
+    // the code tells a damaged file apart from a wrong use of the command line, whatever words its reason has
+    from_json(&text).map_err(|e| format!("crib_invalid: {e}"))
 }
 
 /// The crib of a file, with the size limit that `tools.cfg` has by default.

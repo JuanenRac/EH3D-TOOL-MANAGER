@@ -21,7 +21,7 @@ The tool crib shared by the CAM programs of the suite: drills, end mills, V-bits
 ## What it will not do
 
 * No decision about the limits of a machine, its spindle or its emergency stop (see below).
-* No reading of the crib by the other CAM programs: only the CSV table of the tools is read by ISOCAM today, and none reads the table of sheets yet (see `NOT_YET.md`).
+* No reading of the crib by the other CAM programs: a table of tools exported by hand is read by the milling program, and the width of a laser tool by the stencil program; none reads the table of sheets yet (see `NOT_YET.md`).
 * No database: the crib is a JSON file.
 * No measuring of a real tool: the values are what a person types.
 * No claim that the feeds and speeds are right for a machine: they are starting points taken from typical values.
@@ -30,7 +30,7 @@ The tool crib shared by the CAM programs of the suite: drills, end mills, V-bits
 
 * **It reads:** the crib as a JSON document or a CSV table, its settings file (`tools.cfg`) and, when asked, the server of the suite.
 * **It writes:** the crib (whole, through a temporary file, with the previous crib kept beside it), a CSV table and reports; never over a file it could not read back.
-* **It is read by:** ISOCAM through the CSV table, the other programs of the suite through those files or through the server; programs exchange work through files or through the server, never by depending on each other.
+* **It is read by:** the milling and stencil programs through the CSV table, the other programs of the suite through those files or through the server; programs exchange work through files or through the server, never by depending on each other.
 * **It depends on:** `EH3D-COMMON` (the client of the server), built next to it as a sibling folder.
 
 ## What it never decides

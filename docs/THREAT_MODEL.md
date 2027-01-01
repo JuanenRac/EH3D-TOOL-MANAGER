@@ -2,7 +2,7 @@
 
 This note says what the program protects, who or what it does not trust, where an attacker or a mistake could enter, what stops it and what is left open. It is written from the code of the repository. Nothing here has been checked on a machine: the wear counters and the feeds and speeds are starting points, and the checks run on text, on files made by hand and on bytes in memory.
 
-The crib is shared state: the CAM programs of the suite read its table of tools (ISOCAM reads the CSV table today), a person opens its CSV in a spreadsheet, and another computer can read it back from the server. What the program protects is therefore the **integrity of the crib** and the people and machines that rely on its numbers.
+The crib is shared state: the CAM programs of the suite read its table of tools (the milling and stencil programs read it today, from a file exported by hand), a person opens its CSV in a spreadsheet, and another computer can read it back from the server. What the program protects is therefore the **integrity of the crib** and the people and machines that rely on its numbers.
 
 ## What is protected
 

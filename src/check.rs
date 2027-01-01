@@ -4,8 +4,8 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 //! The check of the crib: that the tools and the sheets a job needs are in it, and that the crib agrees with itself. A job is described by a table of needs (one row for each tool or
-//! sheet, by name and size) so that this program depends on no program that cuts. A check that is not passed is not an error of the program: the command ends with the code 2
-//! (`VERIFICATION_FAILED`), apart from the code 1 of a file that cannot be read.
+//! sheet, by name and size) so that this program depends on no program that cuts. A check that is not passed is not an error of the program: the command ends with the code 1
+//! (`VERIFICATION_FAILED`), as for a file that cannot be read, and says `verification not passed`.
 
 use crate::csv;
 use crate::model::{Crib, Kind, Wear, MAX_NAME};
@@ -13,7 +13,7 @@ use crate::sheet::{KIND_KEY, MAX_KERF_MM};
 
 /// The header of the table of needs.
 pub const NEEDS_HEADER: &str = "name,kind,size_mm";
-/// The code a check that is not passed starts its message with; the command line ends with the exit code 2 for it.
+/// The code a check that is not passed starts its message with; the command line ends with the exit code 1 for it.
 pub const VERIFICATION_FAILED: &str = "verification_failed";
 
 /// What kind of thing a job needs.

@@ -19,12 +19,12 @@ GPL-3.0-or-later - see LICENSE
   <img src="https://img.shields.io/badge/Stack-Rust-DEA584.svg" alt="Rust">
   <img src="https://img.shields.io/badge/Languages-8-00E5FF.svg" alt="Languages">
   <img src="https://img.shields.io/badge/Version-0.2.0-0f6cbd.svg" alt="Version">
-  <img src="https://img.shields.io/badge/Maturity-scaffolding-FFB020.svg" alt="Maturity">
+  <img src="https://img.shields.io/badge/Maturity-functional-FFB020.svg" alt="Maturity">
 </p>
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-tools`）で、コンピューター上で実行される 345 件のテストがあります：工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。ウィンドウ（`eh3d-tools-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、画面での確認はしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-tools`）で、コンピューター上で実行される 353 件のテストがあります：工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。ウィンドウ（`eh3d-tools-gui`、`gui` 機能でビルド）は書かれ、そのロジックはテスト済みですが、画面での確認はしていません。機械では何も試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -37,7 +37,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.2.0` |
 | 成熟度 | 足場 |
-| テスト | 345 |
+| テスト | 353 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -53,7 +53,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | 工具の形状と摩耗を管理し、JSON または CSV で保存し、材料別の初期送りと回転数を計算します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-tools` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 345 件のテストが通ります（`cargo test` + `cargo test --features common-machining`）。通常ケース、境界ケース、破損入力に加え、数値でない報告、存在しない工具、失敗する保存、途中で切れた工具庫ファイルを含む模擬シフトとその復旧を含みます。 |
+| テスト | 🟡 | 353 件のテストが通ります（`cargo test` + `cargo test --features common-machining`）。通常ケース、境界ケース、破損入力に加え、数値でない報告、存在しない工具、失敗する保存、途中で切れた工具庫ファイルを含む模擬シフトとその復旧を含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-tools-gui`）：コマンドラインと同じ検証で工具を追加・変更・削除できる表、フィルターと検索、ライブラリのエラーを返す CSV の読み込みと書き出し、計算式と条件を示す送り・回転数の計算機。ロジックはテスト済みですが、まだ画面での確認はしていません。 |
 | 実機 | 🔴 | 未試験：ここにあるものは機械で実行したことがありません。 |
@@ -103,7 +103,7 @@ EH3D-TOOL-MANAGER は EH3D Fabrication Suite のプログラムの一つです�
 * **unsafe コードなし：** ライブラリとプログラムに `#![forbid(unsafe_code)]`。
 * **しっかりした工具庫：** 取り外した工具の番号は再び割り当てられず（工具庫が `next_id` を保持）、整数でない id はそのとおりに知らせ、CSV は閉じ引用符の後ろの文字を拒否し、数式のように始まる文字（`=`、`+`、`-`、`@`）は表計算ソフトが実行しないよう文字として書き出し、材質には上限があり、`--holes` は整数で、未知のオプションはエラーになり、`calc` は V ビットや彫刻刃の結果が出発点にすぎないことを示します。
 * **Vビットの切削幅：** `eh3d-tools vbit --depth MM [--angle 度] [--flat MM]` は `2 x 深さ x tan(角度 / 2) + 先端の平らな幅` を計算します（60 度のビットで深さ 0.5 mm なら 0.5774 mm に先端の 0.1 mm を足して 0.6774 mm）。角度は 10〜170 度、深さは 0〜100 mm、先端の幅は 0〜5 mm で、指定しない値は `tools.cfg` の値になります。`calc --depth MM` はこの幅を、Vビットや彫刻刀が送りと回転数の計算で使う径にします。ウィンドウの計算機には深さの欄があり、切削幅と数値入りの式を表示します。深さがなければ数値はこれまでどおりです。
-* **ひとつ前の控えを戻す：** `eh3d-tools restore FILE.json` は、バックアップが読めることを確かめたうえで、ファイルを `FILE.json.bak`（直近の保存が残した控え）に置き換え、置き換えたファイルは `FILE.json.damaged` として残し、そのバックアップの後に保存した内容は含まれないと警告します。ウィンドウにも同じことをする「バックアップを復元」ボタンがあります。自動で復元されることはありません。
+* **ひとつ前の控えを戻す：** `eh3d-tools restore FILE.json` は、バックアップが読めることを確かめたうえで、ファイルを `FILE.json.bak`（直近の保存が残した控え）に置き換え、置き換えたファイルは `FILE.json.damaged` として残し、そのバックアップの後に保存した内容は含まれないと警告します。ウィンドウにも同じことをする「バックアップを復元」ボタンがあります。自動で復元されることはありません。その一つ前のバックアップは `FILE.json.bak.1` として残り、バックアップを書き込めない場合は何も保存されません。
 * **一覧、工具1本の全項目、交換、削除、合計：** `eh3d-tools list FILE.json [--kind 種類] [--worn] [--sort id|name|wear]` は、ある種類だけ、または摩耗した工具だけを、番号順、名前順、または摩耗の大きい順で表示します（該当がなければ `no tool matches` と表示）。`show FILE.json ID` は工具のすべての値と各上限までの残りを表示します。`replace FILE.json ID` は摩耗した工具の場所に新しい工具を置きます（カウンターはゼロに戻り、ほかは変わらず、直前のファイルは `.bak` として残ります）。`remove FILE.json ID` は工具を取り除きます（その番号は再び使われません）。`stats FILE.json` は種類ごとに工具数、時間、メートル、穴数、交換が必要な工具数を合計します。いずれもライブラリの関数です（`Crib::select`、`Tool::remaining`、`Crib::replace_tool`、`Crib::summary`）。
 * **ステンシル用シート、保管庫のチェック、切削プロファイル：** `add-sheet FILE.json NAME MATERIAL THICKNESS_MM [--reduction MM] [--kerf MM] [--min-aspect R] [--min-area R]` は工具と並べてシートを保存します（材料、厚さ、各開口を片側ごとにどれだけ小さくするか、ビームのカーフ、開口の最小アスペクト比と最小面積比。0 は制限なし）。`list-sheets`、`remove-sheet`、`export-sheets-csv`、`import-sheets-csv` で扱います。工具の表は列を変えず、シートを含まないので、これを読むプログラムは従来どおり読めます。シートには専用の表があり、その `kind` は常に `sheet` です。シートを持つ保管庫はフォーマット 2 で書かれ、フォーマット 1 しか知らないプログラムはシートを失わせる代わりに拒否します。`check FILE.json [--needs TABLE.csv]` は、ジョブが必要とする各工具（名前と直径）と各シート（名前と厚さ）が、`name,kind,size_mm` の列を持つ表として書かれ、保管庫にあること、そして保管庫自体が矛盾していないことを確認し、合格しなければ終了コード 1 で終わります（合格しない場合、またはファイルを読めない場合）。依頼内容の誤りは 2 で終わります。`tools.cfg` の `max_csv_rows` と `check_tolerance_mm` が表とサイズを制限し、誤った行は番号で示されます。`profile FILE.json ID MATERIAL_ID` は、`--features common-machining` でビルドした場合に、EH3D-COMMON の加工データベースから材料ごとの工具の出発点を読み、数値が機械で試されていないことを最初に伝えます。 行のない必要品の表は合格になりません。`check` は `CHECK=INCONCLUSIVE` を表示して 1 で終了します。`tools.cfg` の `inconclusive_exit_zero = yes` で 0 終了になりますが、出力にはその旨が表示されます。
 * ウィンドウには、選択した工具の 2D プロファイル（半径と高さの点で入力するか種類の標準形状を使い、入力に合わせて描画）、ステンシル用シート、工具庫の確認の各ページがあります。コマンド `outline FILE.json ID` は同じプロファイルを表示し、書き込み（`--points`、`--default`）、削除（`--clear`）します。プロファイルは誰かが書いた図か工具の種類の形であって工具の実測値ではなく、これらのページを画面で確認した人はまだいません。
@@ -184,7 +184,7 @@ cargo run --release --features gui --bin eh3d-tools-gui -- --shot screen.png --o
 
 ## 🧪 テスト
 
-テストは 345 件あります（`cargo test` + `cargo test --features common-machining`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
+テストは 353 件あります（`cargo test` + `cargo test --features common-machining`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy` （`--features gui` でも）、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 

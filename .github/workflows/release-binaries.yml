@@ -114,7 +114,7 @@ jobs:
         env:
           MATRIX_TARGET: ${{ matrix.target }}
       - name: Build
-        run: cargo build --release --features gui --target ${MATRIX_TARGET}
+        run: cargo build --locked --release --features gui --target ${MATRIX_TARGET}
         shell: bash
         env:
           MATRIX_TARGET: ${{ matrix.target }}

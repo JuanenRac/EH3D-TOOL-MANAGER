@@ -81,10 +81,16 @@ fn whole_flag(args: &mut Vec<String>, name: &str) -> Result<Option<u64>, String>
         .transpose()
 }
 
-/// One line of a list of tools.
+/// One line of a list of tools; the figures that nobody typed are named at its end.
 fn line(t: &Tool) -> String {
+    let assumed = t.assumed();
+    let mark = if assumed.is_empty() {
+        String::new()
+    } else {
+        format!("  assumed: {}", assumed.join(", "))
+    };
     format!(
-        "{:>3}  {:<24} {:<9} {:>6.3} mm  {:>2} flutes  {:>7.1} h  {:>7} holes  {}",
+        "{:>3}  {:<24} {:<9} {:>6.3} mm  {:>2} flutes  {:>7.1} h  {:>7} holes  {}{mark}",
         t.id,
         t.name,
         t.kind.key(),
@@ -130,19 +136,12 @@ fn detail(t: &Tool) -> String {
             ));
         }
     }
-    let assumed = t
-        .extra
-        .get("assumed")
-        .and_then(|v| v.as_array())
-        .map(|list| {
-            list.iter()
-                .filter_map(|v| v.as_str())
-                .collect::<Vec<_>>()
-                .join(", ")
-        })
-        .filter(|names| !names.is_empty())
-        .map(|names| format!("\n  assumed     {names} (defaults nobody typed, check them)"))
-        .unwrap_or_default();
+    let names = t.assumed().join(", ");
+    let assumed = if names.is_empty() {
+        String::new()
+    } else {
+        format!("\n  assumed     {names} (defaults nobody typed, check them)")
+    };
     let angle = t
         .tip_angle_deg
         .map(|a| format!("  tip angle   {a} degrees\n"))
@@ -312,6 +311,12 @@ fn language() -> Result<Lang, String> {
         .unwrap_or_else(Lang::from_env))
 }
 
+/// The same language for the messages of the link to the server, whose library has its own list.
+fn server_language() -> Result<eh3d_serverclient::Lang, String> {
+    let code = language()?.code();
+    Ok(eh3d_serverclient::Lang::from_tag(code).unwrap_or(eh3d_serverclient::Lang::En))
+}
+
 /// A reason that stops a whole table: what the person has to add ends with the code 2.
 fn refused(file: &str, reason: &exchange::Reason, lang: Lang) -> String {
     use exchange::Reason;
@@ -426,7 +431,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 &name,
                 store::to_json(&crib).as_bytes(),
                 sync::read_base(file).as_ref(),
-                server::language(),
+                server_language()?,
             )?;
             sync::write_base(
                 file,
@@ -453,7 +458,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             cli_args::finish(&args, 1)?;
             let file = Path::new(&args[0]);
             let mut client = server::connect(link()?);
-            let got = sync::pull(&mut client, &name, server::language())?;
+            let got = sync::pull(&mut client, &name, server_language()?)?;
             let crib = store::from_json(&got.text).map_err(|e| {
                 format!(
                     "revision {} of '{}' is not a crib: {e}",
@@ -501,7 +506,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .unwrap_or_else(|| sync::DEFAULT_NAME.to_string());
             cli_args::finish(&args, 0)?;
             let mut client = server::connect(link()?);
-            let revisions = sync::history(&mut client, &name, server::language())?;
+            let revisions = sync::history(&mut client, &name, server_language()?)?;
             if revisions.is_empty() {
                 println!("the project '{}' has no revision yet", name.trim());
             }
@@ -782,6 +787,16 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let crib = store::load_with_limit(Path::new(&args[0]), max_mib()?)?;
             let written = exchange::write(&crib, format, units);
             let lang = language()?;
+            let dropped = exchange::not_carried(&crib, format);
+            if !dropped.is_empty() {
+                eprintln!(
+                    "{}",
+                    fill(
+                        Msg::ExExportDropped.tr(lang),
+                        &[dropped.join(", ").as_str()]
+                    )
+                );
+            }
             if written.left_out > 0 {
                 eprintln!(
                     "{}",
@@ -1094,6 +1109,10 @@ fn main() -> ExitCode {
 /// Whether an error is a wrong use of the command line (an unknown command, option or setting, a value that does not make sense or something a command needs that
 /// is missing), which ends with 2; every other error is a failure of the work (a file that cannot be read or written), which ends with 1.
 fn is_usage(message: &str) -> bool {
+    // a damaged file is a failure of the work, whatever words its reason has
+    if message.starts_with("crib_invalid: ") {
+        return false;
+    }
     const USAGE: [&str; 18] = [
         "unknown ",
         "(see help)",

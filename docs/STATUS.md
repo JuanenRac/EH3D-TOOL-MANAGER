@@ -12,7 +12,6 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 
 * Whether the crib stays a JSON file or becomes a database when several programs read it.
 * Which programs read the crib directly instead of their own tool tables, and in what order.
-* Whether the 2D profile of each tool belongs in the crib.
 * Which tables the programs that cut a stencil read: the table of sheets (`kind` is always `sheet`) is written, and none of them reads it yet.
 
 ## What it needs from other repositories
@@ -26,6 +25,6 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 
 * The feeds and speeds are starting points taken from typical values and were not checked on a machine.
 * The dialog that chooses the crib file and the CSV table is drawn by the window and has not been looked at on a screen; its list of files and its choice are tested without one.
-* The sheets, the check and the cutting profile are on the command line only; the window does not show them.
+* The replacements of a worn tool, the exchange with other programs, the catalog, the server and the cutting profile of the machining database are on the command line only.
 * The drawing of the window is not covered by tests; only its logic is, and no person has looked at it on a screen.
 * Tests that need a machine or a screen are not written: the register names each as `planned:` with the test that will show it.

@@ -10,7 +10,7 @@ EH3D-TOOL-MANAGER: keeping the crib of cutting tools of the shop, their wear and
 
 ## 2. Build and test
 
-- The repository builds next to `EH3D-COMMON` (a sibling folder); the version it needs is in the workflows (`SIBLING_REFS`) and in `eh3d.project.json`.
+- The repository builds next to `EH3D-COMMON` (a sibling folder); the version it needs is in the workflows and in `eh3d.project.json`.
 - Run before every commit, with the same flags as the CI: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo clippy --all-targets --features gui -- -D warnings` and `cargo test --all-targets`, `python -I tools/ci_validate.py` and `python tools/make_structure.py --check --readmes`.
 - A heavy build runs in the CI, not on a machine that is short of memory; a change that adds a file adds it to `docs/structure.json` and regenerates the tree and the picture.
 

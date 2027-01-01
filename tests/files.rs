@@ -311,3 +311,30 @@ fn programs_that_add_to_one_crib_at_the_same_time_lose_no_tool() {
     assert_eq!(store::load(&file).unwrap().tools.len(), 12);
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn an_older_backup_stays_and_a_save_without_its_backup_writes_nothing() {
+    let dir = scratch("older_backup");
+    let file = dir.join("crib.json");
+    let mut crib = Crib::default();
+    crib.add(Tool::new("Drill 0.8", Kind::Drill, 0.8)).unwrap();
+    store::save(&crib, &file).unwrap();
+    let good = fs::read_to_string(&file).unwrap();
+    // two saves after a mistake: the good crib is still beside the file
+    crib.tools.clear();
+    store::save(&crib, &file).unwrap();
+    store::save(&crib, &file).unwrap();
+    assert_eq!(
+        fs::read_to_string(dir.join("crib.json.bak.1")).unwrap(),
+        good
+    );
+    // a folder where the backup goes: nothing is saved
+    fs::remove_file(dir.join("crib.json.bak")).unwrap();
+    fs::create_dir(dir.join("crib.json.bak")).unwrap();
+    let before = fs::read_to_string(&file).unwrap();
+    crib.add(Tool::new("Drill 1.0", Kind::Drill, 1.0)).unwrap();
+    let why = store::save(&crib, &file).unwrap_err();
+    assert!(why.contains("the backup could not be written"), "{why}");
+    assert_eq!(fs::read_to_string(&file).unwrap(), before);
+    let _ = fs::remove_dir_all(&dir);
+}
