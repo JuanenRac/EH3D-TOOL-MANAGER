@@ -24,9 +24,13 @@ pub const DEFAULT_CSV_FILE: &str = "crib.csv";
 /// More holes than this in one use is not a count of holes (the command line refuses it too).
 pub const MAX_HOLES_PER_USE: u64 = 1_000_000_000_000;
 
-/// A number as the person reads it: up to 2 decimals, 4 below 1, without zeros at the end.
+/// A number as the person reads it: up to 2 decimals from 1000 on, 3 from 1 on (a shank of 3.175 mm is told whole), 4 below 1, without zeros at the end.
 pub fn fmt_num(v: f64) -> String {
-    let decimals = if v.abs() < 1.0 { 4 } else { 2 };
+    let decimals = match v.abs() {
+        a if a < 1.0 => 4,
+        a if a < 1000.0 => 3,
+        _ => 2,
+    };
     let text = format!("{v:.decimals$}");
     text.trim_end_matches('0').trim_end_matches('.').to_string()
 }
@@ -569,16 +573,18 @@ impl Calculation {
             spindle.tr(lang),
             &[n(t.max_rpm).as_str(), n(t.wanted_rpm).as_str()],
         ));
-        out.push(fill(
-            Msg::FormFeed.tr(lang),
-            &[
-                n(t.rpm).as_str(),
-                t.flutes.to_string().as_str(),
-                n(t.chip_fraction).as_str(),
-                n(t.chip_working_mm).as_str(),
-                n(self.cut.feed_mm_min).as_str(),
-            ],
-        ));
+        if t.kind != Kind::Drill {
+            out.push(fill(
+                Msg::FormFeed.tr(lang),
+                &[
+                    n(t.rpm).as_str(),
+                    t.flutes.to_string().as_str(),
+                    n(t.chip_fraction).as_str(),
+                    n(t.chip_working_mm).as_str(),
+                    n(self.cut.feed_mm_min).as_str(),
+                ],
+            ));
+        }
         if t.kind == Kind::Drill {
             out.push(fill(
                 Msg::FormPlungeDrill.tr(lang),
@@ -944,6 +950,7 @@ impl Window {
             Ok(mut crib) => {
                 crib.next_id = crib.next_id.max(self.crib.next_id);
                 crib.keep_what_a_table_does_not_hold(&self.crib);
+                crib.extra = std::mem::take(&mut self.crib.extra);
                 // a table of tools has no sheets: the sheets of the crib stay as they are
                 crib.sheets = std::mem::take(&mut self.crib.sheets);
                 crib.next_sheet_id = self.crib.next_sheet_id;
@@ -1192,6 +1199,7 @@ mod tests {
         assert_eq!(fmt_num(0.015), "0.015");
         assert_eq!(fmt_num(0.0005), "0.0005");
         assert_eq!(fmt_num(7957.7471), "7957.75");
+        assert_eq!(fmt_num(3.175), "3.175");
         assert_eq!(fmt_num(0.0), "0");
         assert_eq!(fmt_num(24000.0), "24000");
     }

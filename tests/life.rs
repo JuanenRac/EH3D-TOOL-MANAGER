@@ -118,6 +118,22 @@ fn a_table_does_not_drop_what_it_has_no_column_for() {
 }
 
 #[test]
+fn a_renamed_tool_with_limits_is_named_as_lost_and_root_keys_are_kept() {
+    let mut before = crib_with_one();
+    before.tools[0].max_meters = 40.0;
+    before.extra.insert("x_other".into(), 1.into());
+    let mut after = csv::from_csv(&csv::to_csv(&before)).unwrap();
+    assert!(after.lost_by_a_table(&before).is_empty());
+    after.tools[0].name = "another".into();
+    assert_eq!(
+        after.lost_by_a_table(&before),
+        vec!["1 'End 2'".to_string()]
+    );
+    let back = store::from_json(&store::to_json(&before)).unwrap();
+    assert_eq!(back.extra, before.extra);
+}
+
+#[test]
 fn the_command_line_sets_the_limits_and_keeps_the_replacements() {
     let dir = std::env::temp_dir().join(format!("eh3d-tools-life-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
